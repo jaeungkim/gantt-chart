@@ -143,25 +143,32 @@ describe('accumulateZoom', () => {
 
 describe('edgeScrollVelocity', () => {
   it('is zero away from the edges', () => {
-    expect(edgeScrollVelocity(500, 0, 1000)).toBe(0);
+    expect(edgeScrollVelocity(500, 0, 1000, 500)).toBe(0);
   });
 
   it('accelerates towards the edge and reverses on the left', () => {
-    const near = edgeScrollVelocity(970, 0, 1000);
-    const nearer = edgeScrollVelocity(990, 0, 1000);
+    const near = edgeScrollVelocity(970, 0, 1000, 500);
+    const nearer = edgeScrollVelocity(990, 0, 1000, 500);
     expect(near).toBeGreaterThan(0);
     expect(nearer).toBeGreaterThan(near);
-    expect(edgeScrollVelocity(30, 0, 1000)).toBeLessThan(0);
+    expect(edgeScrollVelocity(30, 0, 1000, 500)).toBeLessThan(0);
   });
 
   it('caps at EDGE_SCROLL_MAX_PX_PER_FRAME past the edge', () => {
-    expect(edgeScrollVelocity(1200, 0, 1000)).toBe(22);
-    expect(edgeScrollVelocity(-200, 0, 1000)).toBe(-22);
+    expect(edgeScrollVelocity(1200, 0, 1000, 500)).toBe(22);
+    expect(edgeScrollVelocity(-200, 0, 1000, 500)).toBe(-22);
+  });
+
+  it('is zero while a drag that started near an edge pulls away from it', () => {
+    expect(edgeScrollVelocity(30, 0, 1000, 20)).toBe(0);
+    expect(edgeScrollVelocity(970, 0, 1000, 980)).toBe(0);
+    expect(edgeScrollVelocity(10, 0, 1000, 20)).toBeLessThan(0);
+    expect(edgeScrollVelocity(990, 0, 1000, 980)).toBeGreaterThan(0);
   });
 
   it('never lets the two zones cover more than the viewport', () => {
-    expect(edgeScrollVelocity(20, 0, 40)).toBe(0);
-    expect(edgeScrollVelocity(0, 0, 0)).toBe(0);
+    expect(edgeScrollVelocity(20, 0, 40, 10)).toBe(0);
+    expect(edgeScrollVelocity(0, 0, 0, 10)).toBe(0);
   });
 });
 

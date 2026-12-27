@@ -346,6 +346,42 @@ describe("an uncommitted draft", () => {
     expect(onTasksChange.mock.lastCall![0][0].name).toBe("Alpha");
   });
 
+  it("keeps a half-typed date on a task without dates until the field is left or Escape", async () => {
+    const onDetailChange = vi.fn();
+    const undated = [{ ...tasks[0], startDate: "", endDate: "" }];
+    const element = () =>
+      createElement(Gantt, chartProps({ tasks: undated, detailTaskId: "build", onDetailChange }));
+    const { host, rerender } = await render(element());
+    const start = host.querySelector<HTMLInputElement>('aside input[type="date"]')!;
+    // A half-typed date reads as "". Any write clears it in Chrome, but in Safari only one that changes the value.
+    const { get, set } = Object.getOwnPropertyDescriptor(start, "value")!;
+    const write = vi.fn();
+    let badInput = true;
+    Object.defineProperty(start, "validity", { get: () => ({ badInput }) });
+    Object.defineProperty(start, "value", {
+      get,
+      set(next: string) {
+        write();
+        if (next !== start.value) badInput = false;
+        set!.call(start, next);
+      },
+    });
+
+    await rerender(element());
+    expect(write).not.toHaveBeenCalled();
+
+    await dispatch(start, new FocusEvent("focusout", { bubbles: true }));
+    expect([start.value, badInput]).toEqual(["", false]);
+
+    badInput = true;
+    await keydown("Escape", start);
+    expect([start.value, badInput]).toEqual(["", false]);
+    expect(onDetailChange).not.toHaveBeenCalled();
+
+    await keydown("Escape", start);
+    expect(onDetailChange).toHaveBeenCalledWith(null);
+  });
+
   it("is not written to the task the panel switches to", async () => {
     const onTasksChange = vi.fn();
     const sameDates = [tasks[0], { ...tasks[0], id: "ship", name: "Ship", sequence: "3" }];

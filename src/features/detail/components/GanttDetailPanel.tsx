@@ -67,8 +67,16 @@ function useDraft<T>(value: T) {
 function DetailInput({ value, commit, ...rest }: DetailInputProps) {
   const [draft, setDraft] = useDraft(value);
 
-  const submit = () => {
+  const revert = (input: HTMLInputElement) => {
+    // An incomplete date reads as "", and Safari ignores a write that does not change the value.
+    if (input.validity.badInput) {
+      input.value = "2000-01-01";
+      input.value = "";
+    }
     setDraft(value);
+  };
+  const submit = (input: HTMLInputElement) => {
+    revert(input);
     if (draft !== value) commit(draft);
   };
 
@@ -77,20 +85,21 @@ function DetailInput({ value, commit, ...rest }: DetailInputProps) {
       {...rest}
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
-      onBlur={submit}
+      onBlur={(event) => submit(event.currentTarget)}
       onKeyDown={(event) => {
         const composing = event.nativeEvent.isComposing || event.keyCode === 229;
         // With nothing to revert, a new press goes on to close the panel. A held key repeats and must not.
-        const cancels = event.key === "Escape" && (composing || event.repeat || draft !== value);
+        const edited = draft !== value || event.currentTarget.validity.badInput;
+        const cancels = event.key === "Escape" && (composing || event.repeat || edited);
         if (cancels) event.stopPropagation();
         if (composing) return;
         if (event.key === "Enter") {
           event.preventDefault();
-          submit();
+          submit(event.currentTarget);
         }
         if (cancels) {
           event.preventDefault();
-          setDraft(value);
+          revert(event.currentTarget);
         }
       }}
     />
@@ -263,7 +272,7 @@ export default function GanttDetailPanel({
               </span>
             </span>
             <span className="gantt-detail-dates">
-              {(["startDate", "endDate"] as const).map((field) => (
+              {([["startDate", start], ["endDate", end]] as const).map(([field, date]) => (
                 <label key={field} className="gantt-detail-field">
                   <span className="gantt-detail-sublabel">
                     {field === "startDate" ? "Start" : "End"}
@@ -272,12 +281,12 @@ export default function GanttDetailPanel({
                     <DetailInput
                       className="gantt-detail-input"
                       type="date"
-                      value={dayjs(task[field]).format("YYYY-MM-DD")}
+                      value={date.isValid() ? date.format("YYYY-MM-DD") : ""}
                       commit={(next) => commitField(field, next)}
                     />
                   ) : (
                     <span className="gantt-detail-value">
-                      {dayjs(task[field]).isValid() && tooltip(field === "startDate" ? start : end)}
+                      {date.isValid() && tooltip(date)}
                     </span>
                   )}
                 </label>

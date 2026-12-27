@@ -273,9 +273,7 @@ export function useGanttBarDrag(
       if (optionsRef.current.autoScroll === false || !scrollEl) return;
 
       const { left, right } = timelineEdges(scrollEl);
-      velocity = edgeScrollVelocity(clientX, left, right);
-      // A bar grabbed near an edge and pulled away from it must not scroll back toward it.
-      if (velocity * (clientX - initialClientX) <= 0) velocity = 0;
+      velocity = edgeScrollVelocity(clientX, left, right, initialClientX);
 
       if (velocity === 0) {
         stopAutoScroll();

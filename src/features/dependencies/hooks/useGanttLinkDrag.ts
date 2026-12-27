@@ -180,8 +180,8 @@ export function useGanttLinkDrag({
         if (!scrollEl) return;
 
         const edges = timelineEdges(scrollEl);
-        velocityX = edgeScrollVelocity(clientX, edges.left, edges.right);
-        velocityY = edgeScrollVelocity(clientY, edges.top, edges.bottom);
+        velocityX = edgeScrollVelocity(clientX, edges.left, edges.right, startX);
+        velocityY = edgeScrollVelocity(clientY, edges.top, edges.bottom, startY);
 
         if (velocityX === 0 && velocityY === 0) {
           stopAutoScroll();
