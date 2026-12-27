@@ -218,9 +218,6 @@ export function useGanttLinkDrag({
         document.removeEventListener("pointerup", handlePointerUp);
         document.removeEventListener("pointercancel", handlePointerCancel);
         document.removeEventListener("keydown", handleKeyDown, true);
-        try {
-          handle.releasePointerCapture(pointerId);
-        } catch {}
       };
 
       const cancelLink = () => {

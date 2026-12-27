@@ -69,7 +69,10 @@ function DetailInput({ value, commit, ...rest }: DetailInputProps) {
       onChange={(event) => setDraft(event.target.value)}
       onBlur={submit}
       onKeyDown={(event) => {
-        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+        if (event.nativeEvent.isComposing || event.keyCode === 229) {
+          event.stopPropagation();
+          return;
+        }
         if (event.key === "Enter") {
           event.preventDefault();
           submit();

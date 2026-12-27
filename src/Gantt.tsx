@@ -367,21 +367,18 @@ function GanttChart(
     closeDetail: detail.close,
     addTask: proposeTask,
   });
-  useImperativeHandle(
-    forwardedRef,
-    () => ({
-      scrollToDate: (...args) => handleRef.current.scrollToDate(...args),
-      scrollToToday: (...args) => handleRef.current.scrollToToday(...args),
-      scrollToTask: (...args) => handleRef.current.scrollToTask(...args),
-      setScale: (...args) => handleRef.current.setScale(...args),
-      zoomToFit: () => handleRef.current.zoomToFit(),
-      getScrollElement: () => handleRef.current.getScrollElement(),
-      openDetail: (...args) => handleRef.current.openDetail(...args),
-      closeDetail: () => handleRef.current.closeDetail(),
-      addTask: () => handleRef.current.addTask(),
-    }),
-    [handleRef]
-  );
+  const [handle] = useState<GanttHandle>(() => ({
+    scrollToDate: (...args) => handleRef.current.scrollToDate(...args),
+    scrollToToday: (...args) => handleRef.current.scrollToToday(...args),
+    scrollToTask: (...args) => handleRef.current.scrollToTask(...args),
+    setScale: (...args) => handleRef.current.setScale(...args),
+    zoomToFit: () => handleRef.current.zoomToFit(),
+    getScrollElement: () => handleRef.current.getScrollElement(),
+    openDetail: (...args) => handleRef.current.openDetail(...args),
+    closeDetail: () => handleRef.current.closeDetail(),
+    addTask: () => handleRef.current.addTask(),
+  }));
+  useImperativeHandle(forwardedRef, () => handle, [handle]);
 
   useGanttInitialScroll(initialScrollTo, bottomRowCells, scrollApi);
 

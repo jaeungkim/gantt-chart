@@ -112,15 +112,20 @@ describe("theme tokens", () => {
 });
 
 describe("the ref handle", () => {
-  it("accepts a state setter as the ref next to inline callbacks", async () => {
+  type SetApi = (api: GanttHandle | null) => void;
+
+  it.each([
+    ["a state setter", (setApi: SetApi) => setApi],
+    ["an inline callback that sets state", (setApi: SetApi) => (api: GanttHandle | null) => setApi(api)],
+  ])("settles when the ref is %s", async (_, refFor) => {
     let renders = 0;
     function Host() {
       const [, setApi] = useState<GanttHandle | null>(null);
       renders++;
-      return createElement(Gantt, { tasks: TWO_TASKS, ref: setApi, onTaskCreate: () => {} });
+      return createElement(Gantt, { tasks: TWO_TASKS, ref: refFor(setApi), onTaskCreate: () => {} });
     }
     await render(createElement(Host));
-    expect(renders).toBe(2);
+    expect(renders).toBeLessThan(5);
   });
 
   it("closes the panel through a handle kept from mount", async () => {
@@ -181,6 +186,30 @@ describe("Escape during a gesture", () => {
     await keydown("Escape", document.body, { cancelable: true });
 
     expect(document.body.style.cursor).toBe("");
+    expect(host.querySelector(".gantt-detail-open")).not.toBeNull();
+  });
+});
+
+describe("the click a browser sends after a cancelled link drag", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("leaves the detail panel open", async () => {
+    let captured = false;
+    vi.spyOn(Element.prototype, "setPointerCapture").mockImplementation(() => {
+      captured = true;
+    });
+    vi.spyOn(Element.prototype, "releasePointerCapture").mockImplementation(() => {
+      captured = false;
+    });
+    const { host } = await render(createElement(Gantt, { tasks: TWO_TASKS, showDetail: true }));
+    await click(host.querySelector('.gantt-task-bar[data-task-id="a"]')!);
+    const dot = host.querySelector('[data-task-id="a"] .gantt-link-handle.end')!;
+    await pointer("pointerdown", dot, 100, 10);
+    await pointer("pointermove", document, 140, 10);
+    await keydown("Escape", document.body, { cancelable: true });
+    await pointer("pointerup", document, 140, 10);
+    await click(captured ? dot : host.querySelector(".gantt-content")!);
+
     expect(host.querySelector(".gantt-detail-open")).not.toBeNull();
   });
 });

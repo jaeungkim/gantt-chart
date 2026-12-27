@@ -229,14 +229,16 @@ describe("accessible names", () => {
 });
 
 describe("an uncommitted draft", () => {
-  it("is not committed by the Enter that ends an IME composition", async () => {
-    const { host, onTasksChange } = await openPanel();
+  it.each(["Enter", "Escape"])("is left alone by an %s that belongs to an IME composition", async (key) => {
+    const { host, onTasksChange, closes } = await openPanel();
     const name = host.querySelector<HTMLInputElement>('input[aria-label="Task name"]')!;
 
     await type(name, "\uC548\uB140");
-    await keydown("Enter", name, { cancelable: true, isComposing: true });
+    await keydown(key, name, { cancelable: true, isComposing: true });
 
     expect(onTasksChange).not.toHaveBeenCalled();
+    expect(name.value).toBe("\uC548\uB140");
+    expect(closes()).toBe(0);
   });
 
   it("is not written to the task the panel switches to", async () => {
