@@ -148,8 +148,8 @@ below returns without throwing and without a console warning.
 | `scrollToTask` | no row shows the id, because it is unknown or hidden under a collapsed parent | no scroll |
 | `setScale` | the key is not one of the five scales | no scale change |
 | `setScale` | the scroll container is not mounted, or the centre of the timeline area is not over a tick | the scale changes, with no anchor |
-| `zoomToFit` | no task has a usable date, or the scroll container is not mounted | no scale change, no scroll |
-| `zoomToFit` | the tasks just changed, and the call runs in the same handler as the `setTasks`, or in a `useLayoutEffect` of that commit | the chart fits the tasks from before, because it does not hold the new ones yet |
+| `zoomToFit` | no task has a usable date, or the scroll container is not mounted or has no width | no scale change, no scroll |
+| `zoomToFit` | the tasks just changed, and the call runs in the same handler as the `setTasks`, in a `useLayoutEffect` of that commit, or in a `useEffect` of that commit in a component that comes before the chart in the React tree | the chart fits the tasks from before, because it does not hold the new ones yet |
 | `getScrollElement` | the chart is not mounted | `null` |
 | `openDetail` | the id names no task in `tasks` | no open |
 | `openDetail` | the task was just added, and the call runs in the same handler as the `setTasks` that adds it, in a `useLayoutEffect` of that commit, or in a `useEffect` of that commit in a component that comes before the chart in the React tree | no open, because the chart does not hold the task yet |

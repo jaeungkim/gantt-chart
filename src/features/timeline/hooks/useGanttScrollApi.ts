@@ -204,6 +204,7 @@ export function useGanttScrollApi({
     const { minDate, maxDate } = findDateRangeFromTasks(hierarchy ? rollUpTasks(rawTasks) : rawTasks);
     if (!minDate.isValid() || !maxDate.isValid()) return;
 
+    // zoomTo also drops the anchor that a setScale in the same tick left behind.
     zoomTo(fitScale(maxDate.diff(minDate), el.clientWidth - viewportInsetPx), {
       date: minDate,
       viewportX: 0,

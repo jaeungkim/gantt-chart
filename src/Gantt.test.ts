@@ -250,18 +250,23 @@ describe("ref calls chained in one handler", () => {
     expect(onScaleChange).not.toHaveBeenCalled();
   });
 
-  it("leave the scroll alone on the next edit", async () => {
+  it.each<[string, (api: GanttHandle) => void]>([
+    ["setScale", (api) => api.setScale("year")],
+    ["zoomToFit", (api) => api.zoomToFit()],
+  ])("leave the scroll alone on the next edit when they end with %s", async (_, endAtYear) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
     const ref = createRef<GanttHandle>();
-    const chart = (tasks: Task[]) => createElement(Gantt, { tasks, defaultScale: "month", ref });
-    const { rerender } = await render(chart(TWO_TASKS));
+    const decades = { ...TWO_TASKS[0], endDate: "2055-01-01" };
+    const chart = (task: Task) => createElement(Gantt, { tasks: [task], defaultScale: "year", ref });
+    const { rerender } = await render(chart(decades));
     await act(async () => {
       ref.current!.setScale("week");
-      ref.current!.setScale("month");
+      endAtYear(ref.current!);
     });
     const scroller = ref.current!.getScrollElement()!;
     scroller.scrollLeft = 700;
 
-    await rerender(chart([{ ...TWO_TASKS[0], name: "Renamed" }, TWO_TASKS[1]]));
+    await rerender(chart({ ...decades, name: "Renamed" }));
 
     expect(scroller.scrollLeft).toBe(700);
   });

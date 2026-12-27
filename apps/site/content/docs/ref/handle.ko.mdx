@@ -145,8 +145,8 @@ export interface GanttScrollOptions {
 | `scrollToTask` | 모르는 id이거나 접힌 부모 아래 숨어 있어서 어떤 행에도 없을 때 | 스크롤 없음 |
 | `setScale` | 키가 다섯 배율 중 하나가 아닐 때 | 배율 변화 없음 |
 | `setScale` | 스크롤 컨테이너가 마운트되지 않았거나 타임라인 영역 가운데가 눈금 위가 아닐 때 | 앵커 없이 배율만 바뀜 |
-| `zoomToFit` | 쓸 수 있는 날짜가 있는 작업이 없거나 스크롤 컨테이너가 마운트되지 않았을 때 | 배율 변화 없음, 스크롤 없음 |
-| `zoomToFit` | 작업이 방금 바뀌었고, `setTasks`를 부른 핸들러 안이나 그 커밋의 `useLayoutEffect`에서 부를 때 | 차트가 아직 새 작업을 갖고 있지 않아서 이전 작업에 맞춤 |
+| `zoomToFit` | 쓸 수 있는 날짜가 있는 작업이 없거나 스크롤 컨테이너가 마운트되지 않았거나 너비가 0일 때 | 배율 변화 없음, 스크롤 없음 |
+| `zoomToFit` | 작업이 방금 바뀌었고, `setTasks`를 부른 핸들러 안이나 그 커밋의 `useLayoutEffect`, 또는 그 커밋에서 React 트리상 차트보다 앞에 오는 컴포넌트의 `useEffect`에서 부를 때 | 차트가 아직 새 작업을 갖고 있지 않아서 이전 작업에 맞춤 |
 | `getScrollElement` | 차트가 마운트되지 않았을 때 | `null` |
 | `openDetail` | id가 `tasks`의 어떤 작업도 가리키지 않을 때 | 열리지 않음 |
 | `openDetail` | 방금 추가한 작업을, 그 작업을 넣는 `setTasks`를 부른 핸들러 안이나 그 커밋의 `useLayoutEffect`, 또는 그 커밋에서 React 트리상 차트보다 앞에 오는 컴포넌트의 `useEffect`에서 열 때 | 차트가 아직 그 작업을 갖고 있지 않아서 열리지 않음 |
