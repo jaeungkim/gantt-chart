@@ -60,21 +60,33 @@ export function useGanttRowDrag({
     const scrollEl = bodyRef.current?.closest<HTMLElement>(
       ".gantt-scroll-container"
     );
-    const inView = (clientY: number) => {
-      if (!scrollEl) return true;
+    const view = () => {
+      if (!scrollEl) return { top: -Infinity, bottom: Infinity };
       const { top } = scrollEl.getBoundingClientRect();
-      return (
-        clientY >= top + HEADER_HEIGHT && clientY < top + scrollEl.clientHeight
-      );
+      return { top: top + HEADER_HEIGHT, bottom: top + scrollEl.clientHeight };
     };
 
     const resolveDrop = (clientY: number): GanttReorderDraft | null => {
       const body = bodyRef.current;
-      if (!body || !inView(clientY)) return null;
+      const inView = view();
+      if (!body || clientY < inView.top || clientY >= inView.bottom) return null;
 
       const { rows, rowHeight, move } = latestRef.current;
       const { top } = body.getBoundingClientRect();
       const position = (clientY - top) / rowHeight;
+      // The blank space below the rows is the end of the top level.
+      if (rows.length && position >= rows.length) {
+        const toEnd = { taskId, toParentId: null, toIndex: Infinity };
+        return {
+          taskId,
+          rowIndex: rows.length - 1,
+          mode: "after",
+          depth: 0,
+          move: toEnd,
+          rejection: move.validate(toEnd),
+        };
+      }
+
       let rowIndex = Math.floor(position);
       const row = rows[rowIndex];
       const target = row?.tasks[0];
@@ -82,6 +94,7 @@ export function useGanttRowDrag({
 
       const offset = position - rowIndex;
       const mode = ((): GanttDropMode => {
+        if (!hierarchy) return offset < 0.5 ? "before" : "after";
         if (offset < EDGE_BAND) return "before";
         if (offset > 1 - EDGE_BAND) return "after";
         return "child";
@@ -97,7 +110,7 @@ export function useGanttRowDrag({
       if (mode === "after") {
         while (
           (rows[rowIndex + 1]?.depth ?? 0) > row.depth &&
-          inView(top + (rowIndex + 2) * rowHeight - 1)
+          top + (rowIndex + 2) * rowHeight <= inView.bottom
         ) {
           rowIndex++;
         }
@@ -109,7 +122,7 @@ export function useGanttRowDrag({
         mode,
         depth: mode === "child" ? row.depth + 1 : row.depth,
         move: candidate,
-        rejection: move.validate(candidate),
+        rejection: target.id === taskId ? "no-op" : move.validate(candidate),
       };
     };
 
@@ -182,6 +195,7 @@ export function useGanttRowDrag({
     }
 
     cleanupRef.current = cancelDrag;
+    storeApi.setState({ reorderDraft: resolveDrop(startClientY) });
     frame = requestAnimationFrame(followScroll);
     document.addEventListener("pointermove", handlePointerMove);
     document.addEventListener("pointerup", handlePointerUp);

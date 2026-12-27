@@ -91,7 +91,7 @@ export default function GanttTaskGrid({
               className={[
                 "gantt-grid-row",
                 task.isSummary ? "summary" : "",
-                task.id === selectedTaskId ? "selected" : "",
+                row.tasks.some(({ id }) => id === selectedTaskId) ? "selected" : "",
                 task.id === draft?.taskId ? "dragging" : "",
                 task.className ?? "",
               ]
@@ -190,7 +190,7 @@ export default function GanttTaskGrid({
           );
         })}
 
-        {draft && (
+        {draft && draft.rejection !== "no-op" && (
           <div
             className={[
               "gantt-grid-drop",

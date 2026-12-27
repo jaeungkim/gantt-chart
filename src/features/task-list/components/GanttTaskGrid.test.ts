@@ -87,6 +87,87 @@ describe("the drop line", () => {
   });
 });
 
+describe("dropping a row", () => {
+  const open = async (props: Partial<ComponentProps<typeof Gantt>>) => {
+    const grid = await renderGrid({ allowReorder: true, rowHeight: 100, ...props });
+    Object.defineProperty(grid.find("gantt-scroll-container"), "clientHeight", { value: 700 });
+    return {
+      ...grid,
+      line: () => grid.host.querySelector<HTMLElement>(".gantt-grid-drop"),
+      grip: (index: number) => grid.host.querySelectorAll(".gantt-grid-grip")[index],
+      order: () =>
+        sortTasksBySequence(grid.onTasksChange.mock.lastCall![0] as Task[]).map(({ id, parentId }) => [id, parentId]),
+    };
+  };
+
+  it("puts a row dropped below the list at the end of the top level", async () => {
+    const { line, grip, order } = await open({ tasks: [{ ...phase, id: "a", sequence: "0" }, ...tasks] });
+
+    await pointer("pointerdown", grip(0), 5, 50);
+    await pointer("pointermove", document, 5, 500);
+    expect(line()!.style.top).toBe("300px");
+    expect(line()!.style.marginLeft).toBe("0px");
+    await pointer("pointerup", document, 5, 500);
+
+    expect(order()).toEqual([["p", null], ["c", "p"], ["a", null]]);
+  });
+
+  it("takes a drop below the list when the last row is a shared lane", async () => {
+    const lane = [
+      { ...phase, id: "b", sequence: "2", lane: "x" },
+      { ...phase, id: "c", sequence: "3", lane: "x", startDate: "2025-02-01", endDate: "2025-02-05" },
+    ];
+    const { line, grip, order } = await open({ tasks: [{ ...phase, id: "a" }, ...lane] });
+
+    await pointer("pointerdown", grip(0), 5, 50);
+    await pointer("pointermove", document, 5, 500);
+    expect(line()!.style.top).toBe("200px");
+    await pointer("pointerup", document, 5, 500);
+
+    expect(order().map(([id]) => id)).toEqual(["b", "c", "a"]);
+  });
+
+  it("takes a drop anywhere on a row of a flat list", async () => {
+    const flat = ["a", "b", "c"].map((id, i) => ({ ...phase, id, sequence: `${i + 1}` }));
+    const { line, grip, order } = await open({ tasks: flat, hierarchy: false });
+
+    await pointer("pointerdown", grip(2), 5, 250);
+    await pointer("pointermove", document, 5, 145);
+    expect(line()!.className).toBe("gantt-grid-drop");
+    await pointer("pointerup", document, 5, 145);
+
+    expect(order().map(([id]) => id)).toEqual(["a", "c", "b"]);
+  });
+
+  it.each([
+    ["over its own row", 160],
+    ["below the list and is last already", 500],
+  ])("shows no mark while the row stays where it is, %s", async (_, y) => {
+    const last = { ...phase, id: "last", sequence: "9" };
+    const { host, line, grip } = await open({ tasks: [phase, last] });
+
+    await pointer("pointerdown", grip(1), 5, 150);
+    await pointer("pointermove", document, 5, y);
+
+    expect(line()).toBeNull();
+    expect(host.querySelector(".gantt-grid-row.dragging")).not.toBeNull();
+    await pointer("pointercancel", document, 5, y);
+  });
+});
+
+it("marks the row of a selected task that is not the first in its lane", async () => {
+  const lane = { ...phase, lane: "x" };
+  const { host } = await renderGrid({
+    tasks: [lane, { ...lane, id: "q", startDate: "2025-02-01", endDate: "2025-02-05", sequence: "2" }],
+    hierarchy: false,
+    selectable: true,
+  });
+
+  await click(host.querySelector('.gantt-task-bar[data-task-id="q"]')!);
+
+  expect(host.querySelectorAll(".gantt-grid-row.selected")).toHaveLength(1);
+});
+
 describe("row click after a reorder", () => {
   afterEach(() => void vi.useRealTimers());
 
