@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useGanttStoreApi } from "shared/context";
 import { TaskTransformed } from "shared/task";
 
@@ -18,16 +18,13 @@ export function useGanttSelection({
     if (!enabled) storeApi.setState({ selectedTaskId: null });
   }, [enabled, storeApi]);
 
-  return useCallback(
-    (task: TaskTransformed | null) => {
-      if (!enabled) return;
+  return (task: TaskTransformed | null) => {
+    if (!enabled) return;
 
-      const nextId = task?.id ?? null;
-      if (storeApi.getState().selectedTaskId === nextId) return;
+    const nextId = task?.id ?? null;
+    if (storeApi.getState().selectedTaskId === nextId) return;
 
-      storeApi.setState({ selectedTaskId: nextId });
-      onTaskSelect?.(task);
-    },
-    [enabled, onTaskSelect, storeApi]
-  );
+    storeApi.setState({ selectedTaskId: nextId });
+    onTaskSelect?.(task);
+  };
 }

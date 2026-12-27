@@ -1,4 +1,4 @@
-import { RefObject, useCallback, useMemo } from "react";
+import { RefObject, useMemo } from "react";
 import { GanttBottomRowCell, GanttGeometry } from "shared/types";
 import { fixedAxis } from "shared/virtual/axis";
 import { useVirtualWindow } from "shared/virtual/useVirtualWindow";
@@ -33,32 +33,19 @@ export function useGanttVirtualization({
     col: colAxis,
   });
 
-  const virtualRows = useMemo(
-    () => virtualItemsOf(rowAxis, row),
-    [rowAxis, row]
-  );
-  const virtualCells = useMemo(
-    () => virtualItemsOf(colAxis, col),
-    [colAxis, col]
-  );
-
   const { startPx, endPx } = windowBounds(colAxis, col);
   const { startPx: rowStartPx, endPx: rowEndPx } = windowBounds(rowAxis, row);
-  const isBarVisible = useCallback(
-    (barLeft: number, barWidth: number) =>
-      barLeft + barWidth >= startPx && barLeft <= endPx,
-    [startPx, endPx]
-  );
 
   return {
-    virtualRows,
+    virtualRows: virtualItemsOf(rowAxis, row),
     totalHeight: rowAxis.total,
-    virtualCells,
+    virtualCells: virtualItemsOf(colAxis, col),
     totalWidth: colAxis.total,
     leadingCellPx: startPx,
     rowStartPx,
     rowEndPx,
-    isBarVisible,
+    isBarVisible: (barLeft, barWidth) =>
+      barLeft + barWidth >= startPx && barLeft <= endPx,
     syncWindow: sync,
   };
 }

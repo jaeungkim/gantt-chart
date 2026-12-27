@@ -6,6 +6,7 @@ export type {
 } from 'core/types';
 
 import dayjs from 'core/dates';
+import { MIN_RESIZABLE_WIDTH } from 'shared/constants';
 import type { Task, TaskDependency } from 'core/types';
 
 /** The chart-wide interaction props as one type (there is no `interaction` prop); a task's own field of the same name wins. See https://gantt.jaeungkim.com/docs/ref/interaction-config */
@@ -81,6 +82,9 @@ export function resolveTaskInteraction(
 
 export const isMilestone = (task: TaskTransformed): boolean =>
   !task.isSummary && task.barWidth <= 1 && dayjs(task.startDate).isSame(dayjs(task.endDate));
+
+export const drawnWidth = (task: TaskTransformed, offsetWidth = 0): number =>
+  Math.max(task.barWidth + offsetWidth, MIN_RESIZABLE_WIDTH);
 
 export function canCreateTasks(
   config: GanttInteractionConfig = {}

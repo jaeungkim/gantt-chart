@@ -67,20 +67,11 @@
   border-bottom: 1px solid var(--gantt-border);
 }
 
-.gantt-header-content {
-  display: flex;
-  flex-direction: column;
-}
-
 .gantt-top-header {
   position: relative;
   display: flex;
   height: 44px;
   border-bottom: 1px solid var(--gantt-border-subtle);
-}
-
-.gantt-top-groups {
-  display: flex;
 }
 
 .gantt-top-group {

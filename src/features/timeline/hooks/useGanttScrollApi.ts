@@ -31,10 +31,7 @@ type ScrollCall = (
 ) => void;
 
 export function scrollBehavior(options?: GanttScrollOptions): ScrollBehavior {
-  const reduceMotion =
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
   return options?.smooth === false || reduceMotion ? "auto" : "smooth";
 }
@@ -128,19 +125,16 @@ export function useGanttScrollApi({
 
   const callsRef = useRef<ScrollCall[]>([]);
 
-  const request = useCallback(
-    (call: ScrollCall) => {
-      if (isCurrent()) call(renderedRef.current.scrollNow);
-      // Chrome adds one more frame of a running glide to a jump, so ask again after that frame.
-      if (growsLeft) requestAnimationFrame(() => call(renderedRef.current.scrollNow));
-      if (callsRef.current.push(call) > 1) return;
+  const request = (call: ScrollCall) => {
+    if (isCurrent()) call(renderedRef.current.scrollNow);
+    // Chrome adds one more frame of a running glide to a jump, so ask again after that frame.
+    if (growsLeft) requestAnimationFrame(() => call(renderedRef.current.scrollNow));
+    if (callsRef.current.push(call) > 1) return;
 
-      queueMicrotask(() => {
-        if (isCurrent()) callsRef.current = [];
-      });
-    },
-    [isCurrent, renderedRef, growsLeft]
-  );
+    queueMicrotask(() => {
+      if (isCurrent()) callsRef.current = [];
+    });
+  };
 
   useLayoutEffect(() => {
     const calls = callsRef.current;
@@ -150,52 +144,28 @@ export function useGanttScrollApi({
     calls.forEach((call) => call(scrollNow));
   }, [isCurrent, scrollNow]);
 
-  const scrollToDate = useCallback(
-    (date: string | Date, options?: GanttScrollOptions) =>
-      request((scroll) => scroll.scrollToDate(date, options)),
-    [request]
-  );
+  const scrollToDate: GanttScrollApi["scrollToDate"] = (date, options) =>
+    request((scroll) => scroll.scrollToDate(date, options));
 
-  const scrollToToday = useCallback(
-    (options?: GanttScrollOptions) => scrollToDate(new Date(), options),
-    [scrollToDate]
-  );
+  const setScale = (scale: GanttScaleKey) => {
+    if (!Object.prototype.hasOwnProperty.call(GANTT_SCALE_CONFIG, scale)) return;
 
-  const scrollToTask = useCallback(
-    (taskId: string, options?: GanttScrollOptions) =>
-      request((scroll) => scroll.scrollToTask(taskId, options)),
-    [request]
-  );
+    const el = scrollRef.current;
+    const viewportX = el
+      ? Math.max(0, el.clientWidth - viewportInsetPx) / 2
+      : 0;
+    const date = el
+      ? dateAtOffsetPx(el.scrollLeft + viewportX, bottomRowCells, selectedScale)
+      : null;
 
-  const setScale = useCallback(
-    (scale: GanttScaleKey) => {
-      if (!Object.prototype.hasOwnProperty.call(GANTT_SCALE_CONFIG, scale)) return;
+    if (!date) {
+      storeApi.getState().setSelectedScale(scale);
+      return;
+    }
+    zoomTo(scale, { date, viewportX });
+  };
 
-      const el = scrollRef.current;
-      const viewportX = el
-        ? Math.max(0, el.clientWidth - viewportInsetPx) / 2
-        : 0;
-      const date = el
-        ? dateAtOffsetPx(el.scrollLeft + viewportX, bottomRowCells, selectedScale)
-        : null;
-
-      if (!date) {
-        storeApi.getState().setSelectedScale(scale);
-        return;
-      }
-      zoomTo(scale, { date, viewportX });
-    },
-    [
-      scrollRef,
-      viewportInsetPx,
-      bottomRowCells,
-      selectedScale,
-      storeApi,
-      zoomTo,
-    ]
-  );
-
-  const zoomToFit = useCallback(() => {
+  const zoomToFit = () => {
     const el = scrollRef.current;
     if (!el?.clientWidth) return;
 
@@ -211,17 +181,15 @@ export function useGanttScrollApi({
     });
     // Again once the ticks are drawn, because new tasks or the opening position can move the view after the zoom.
     scrollToDate(minDate.toDate(), { smooth: false, align: "start" });
-  }, [hierarchy, storeApi, scrollRef, viewportInsetPx, zoomTo, scrollToDate]);
+  };
 
-  return useMemo(
-    () => ({
-      scrollToDate,
-      scrollToToday,
-      scrollToTask,
-      setScale,
-      zoomToFit,
-      getScrollElement: () => scrollRef.current,
-    }),
-    [scrollToDate, scrollToToday, scrollToTask, setScale, zoomToFit, scrollRef]
-  );
+  return {
+    scrollToDate,
+    scrollToToday: (options) => scrollToDate(new Date(), options),
+    scrollToTask: (taskId, options) =>
+      request((scroll) => scroll.scrollToTask(taskId, options)),
+    setScale,
+    zoomToFit,
+    getScrollElement: () => scrollRef.current,
+  };
 }

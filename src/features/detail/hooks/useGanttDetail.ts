@@ -57,16 +57,10 @@ export function useGanttDetail({
     [enabled, openIdRef, controlled, onDetailChange, tasks]
   );
 
-  const open = useCallback(
-    (taskId: string) => {
-      if (holds(tasks, taskId)) {
-        commit(taskId);
-        return;
-      }
-      if (holds(storeApi.getState().rawTasks, taskId)) pendingRef.current = taskId;
-    },
-    [commit, tasks, storeApi]
-  );
+  const open = (taskId: string) => {
+    if (holds(tasks, taskId)) commit(taskId);
+    else if (holds(storeApi.getState().rawTasks, taskId)) pendingRef.current = taskId;
+  };
 
   useEffect(() => {
     const pending = pendingRef.current;
@@ -76,7 +70,5 @@ export function useGanttDetail({
     else if (!holds(storeApi.getState().rawTasks, pending)) pendingRef.current = null;
   }, [tasks, commit, storeApi]);
 
-  const close = useCallback(() => commit(null), [commit]);
-
-  return { task, open, close };
+  return { task, open, close: () => commit(null) };
 }

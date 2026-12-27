@@ -1,6 +1,5 @@
-import { MIN_RESIZABLE_WIDTH } from "shared/constants";
 import type { GanttLinkDraft } from "shared/store";
-import { isMilestone, RenderedDependency, TaskTransformed } from "shared/task";
+import { drawnWidth, isMilestone, RenderedDependency, TaskTransformed } from "shared/task";
 import { GanttDragOffset, GanttGeometry, LinkAnchor } from "shared/types";
 import { linkTypeFromAnchors } from "features/dependencies/utils/link";
 import type { GanttVirtualization } from "features/timeline/types";
@@ -34,10 +33,7 @@ export function anchorPoint(
   toward = 0
 ): Point {
   const left = task.barLeft + offset.offsetX;
-  const width = Math.max(
-    task.barWidth + offset.offsetWidth,
-    MIN_RESIZABLE_WIDTH
-  );
+  const width = drawnWidth(task, offset.offsetWidth);
   const height = task.isSummary
     ? geometry.summaryBarHeight
     : geometry.barHeight;

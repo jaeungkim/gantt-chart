@@ -44,12 +44,12 @@ import { createGanttStore, snapshotTasks } from "shared/store";
 import {
   DEFAULT_GRID_WIDTH,
   HEADER_HEIGHT,
-  MIN_RESIZABLE_WIDTH,
   OPENING_LEAD_PX,
   resolveGeometry,
 } from "shared/constants";
 import {
   canCreateTasks,
+  drawnWidth,
   GanttInteractionConfig,
   Task,
   TaskTransformed,
@@ -61,10 +61,9 @@ import {
   calculateDateOffsetPx,
   computeNonWorkingRanges,
   OFF_DAY_KEY,
-  type NonWorkingDay,
 } from "features/timeline/utils/geometry";
 import { resolveFormatters } from "shared/utils/i18n";
-import { indexHolidays } from "shared/utils/holidays";
+import { indexHolidays, type NonWorkingDay } from "shared/utils/holidays";
 import { GanttHandle, GanttProps } from './props';
 
 const DEFAULT_HEIGHT = 600;
@@ -244,15 +243,11 @@ function GanttChart(
     onDetailChange,
   });
 
-  const openDetail = detail.open;
-  const activateTask = useCallback(
-    (task: TaskTransformed, event: React.MouseEvent) => {
-      onTaskClick?.(task, event);
-      select(task);
-      openDetail(task.id);
-    },
-    [onTaskClick, select, openDetail]
-  );
+  const activateTask = (task: TaskTransformed, event: React.MouseEvent) => {
+    onTaskClick?.(task, event);
+    select(task);
+    detail.open(task.id);
+  };
 
   const slide = useGanttDetailSlide(detail.task);
 
@@ -388,7 +383,7 @@ function GanttChart(
 
   const handleRowClick = (task: TaskTransformed, event: React.MouseEvent) => {
     const el = scrollRef.current!;
-    const barEnd = task.barLeft + Math.max(task.barWidth, MIN_RESIZABLE_WIDTH);
+    const barEnd = task.barLeft + drawnWidth(task);
     const offscreen =
       barEnd <= el.scrollLeft || task.barLeft >= el.scrollLeft + el.clientWidth - paneInset;
     if (task.barWidth && offscreen) el.scrollLeft = task.barLeft - OPENING_LEAD_PX;
@@ -403,8 +398,8 @@ function GanttChart(
 
   const containerStyle = {
     ...style,
-    height: style?.height ?? (typeof height === "number" ? `${height}px` : height),
-    width: style?.width ?? (typeof width === "number" ? `${width}px` : width),
+    height: style?.height ?? height,
+    width: style?.width ?? width,
     "--gantt-pane-inset": `${paneInset}px`,
     "--gantt-row-height": `${geometry.rowHeight}px`,
   } as React.CSSProperties;

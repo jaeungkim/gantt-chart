@@ -19,6 +19,7 @@ import {
 } from "shared/task";
 import dayjs, { startOfQuarter, startOfWeek } from "core/dates";
 import { resolveFormatters, resolveLabelUnit } from "shared/utils/i18n";
+import type { NonWorkingDay } from "shared/utils/holidays";
 import { msPerPx, NO_RANGE_EXTENSION } from "features/timeline/utils/viewport";
 import { tickAxis, tickCellAt } from "./tickAxis";
 import { transformTasks } from "./transform";
@@ -30,12 +31,6 @@ interface TimelineData {
 }
 
 export const OFF_DAY_KEY = "off";
-
-export interface NonWorkingDay {
-  key: string;
-  label?: string;
-  color?: string;
-}
 
 export interface NonWorkingRange {
   left: number;
@@ -83,8 +78,8 @@ export function computeNonWorkingRanges(
           ranges.push({
             left: offset + day * dayWidth,
             width: dayWidth,
-            ...(nonWorking.label !== undefined && { label: nonWorking.label }),
-            ...(nonWorking.color !== undefined && { color: nonWorking.color }),
+            label: nonWorking.label,
+            color: nonWorking.color,
           });
         }
       }

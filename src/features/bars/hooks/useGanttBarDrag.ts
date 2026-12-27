@@ -62,7 +62,6 @@ export function useGanttBarDrag(
   calendar?: WorkingCalendar
 ) {
   const storeApi = useGanttStoreApi();
-  const draggingRef = useRef(false);
   const movedRef = useRef(false);
   const pendingGestureRef = useRef<(() => void) | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
@@ -96,7 +95,7 @@ export function useGanttBarDrag(
 
   const onPointerDown: React.PointerEventHandler<HTMLDivElement> = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
-    if (draggingRef.current) return;
+    if (cleanupRef.current) return;
     movedRef.current = false;
     pendingGestureRef.current?.();
     pendingGestureRef.current = null;
@@ -136,7 +135,6 @@ export function useGanttBarDrag(
     const bounds = toDragBounds(minDate, maxDate);
     const boundedMembers = collectMoveMembers(rawTasks, movingIds, task, interaction);
 
-    draggingRef.current = true;
     const taskStart = dayjs(task.startDate);
     const taskEnd = dayjs(task.endDate);
     const initialCells = storeApi.getState().bottomRowCells;
@@ -255,13 +253,6 @@ export function useGanttBarDrag(
       velocity = 0;
     };
 
-    const undoAutoScroll = () => {
-      if (!scrollEl || !autoScrollPx) return;
-
-      scrollEl.scrollBy({ left: -autoScrollPx, behavior: scrollBehavior() });
-      autoScrollPx = 0;
-    };
-
     const runAutoScroll = () => {
       autoScrollFrame = null;
       if (!scrollEl || velocity === 0) return;
@@ -313,8 +304,7 @@ export function useGanttBarDrag(
     };
 
     const endDrag = () => {
-      undoAutoScroll();
-      draggingRef.current = false;
+      if (autoScrollPx) scrollEl?.scrollBy({ left: -autoScrollPx, behavior: scrollBehavior() });
       storeApi.setState({ barDrag: null });
       storeApi.getState().clearDragOffsets(taskIds);
     };
@@ -353,7 +343,6 @@ export function useGanttBarDrag(
           ? dayjs(date).add(deltaMs, "millisecond").toISOString()
           : date;
 
-      draggingRef.current = false;
       storeApi.setState({ barDrag: null });
 
       const draggedTasks = storeApi.getState().rawTasks.map((t) => {
