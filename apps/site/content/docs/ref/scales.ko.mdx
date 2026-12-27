@@ -79,8 +79,8 @@ export type GanttLabelUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
 | `day` | `d.format('HH')` | `d.format('MMM D, YYYY')` | `'MMM D, YYYY HH:mm [UTC]'` | `'HH:mm [UTC]'` |
 | `week` | `d.format('D')` | `d.format('MMM YYYY')` | `'MMM D, YYYY'` | `'MMM D'` |
 | `month` | `d.format('MMM D')` | `d.format('MMM YYYY')` | `'MMM D, YYYY'` | `'MMM D'` |
-| `quarter` | `d.format('MMM')` | `` `Q${quarterOfYear(d)} ${d.format('YYYY')}` `` | `'MMM YYYY'` | `'MMM YYYY'` |
-| `year` | `d.format('MMM')` | `d.format('YYYY')` | `'MMM YYYY'` | `'MMM YYYY'` |
+| `quarter` | `d.format('MMM')` | `` `Q${quarterOfYear(d)} ${d.format('YYYY')}` `` | `'MMM D, YYYY'` | `'MMM D'` |
+| `year` | `d.format('MMM')` | `d.format('YYYY')` | `'MMM D, YYYY'` | `'MMM D'` |
 
 `firstDayOfWeek`를 설정하면 `week` 배율은 헤더를 `day` 행에서 가져와요.
 
@@ -94,7 +94,7 @@ export type GanttLabelUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
 참고하세요.
 
 드래그 표시 문자열은 헤더의 드래그 날짜 표시에 쓰이는 배율별 축약형이에요. 차트가 이 값을 어디에
-적는지와 짧은 문자열이 연도를 빼는 이유는 [로케일과 날짜 형식](../i18n)에 있어요.
+적는지는 [로케일과 날짜 형식](../i18n)에 있어요.
 
 ## GanttScaleFormat
 

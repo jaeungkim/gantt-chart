@@ -64,8 +64,8 @@ describe('resolveFormatters without options', () => {
       ['15', 'Sep 1, 2025', 'Sep 1, 2025 15:00 UTC'],
       ['1', 'Sep 2025', 'Sep 1, 2025'],
       ['Sep 1', 'Sep 2025', 'Sep 1, 2025'],
-      ['Sep', 'Q3 2025', 'Sep 2025'],
-      ['Sep', '2025', 'Sep 2025'],
+      ['Sep', 'Q3 2025', 'Sep 1, 2025'],
+      ['Sep', '2025', 'Sep 1, 2025'],
     ]);
   });
 
@@ -80,8 +80,8 @@ describe('resolveFormatters with a locale', () => {
       ['15', 'Sep 1, 2025', 'Sep 1, 2025, 15:00 UTC'],
       ['1', 'Sep 2025', 'Sep 1, 2025'],
       ['Sep 1', 'Sep 2025', 'Sep 1, 2025'],
-      ['Sep', 'Q3 2025', 'Sep 2025'],
-      ['Sep', '2025', 'Sep 2025'],
+      ['Sep', 'Q3 2025', 'Sep 1, 2025'],
+      ['Sep', '2025', 'Sep 1, 2025'],
     ]);
   });
 
@@ -90,8 +90,8 @@ describe('resolveFormatters with a locale', () => {
       ['15시', '2025년 9월 1일', '2025년 9월 1일 15:00 UTC'],
       ['1일', '2025년 9월', '2025년 9월 1일'],
       ['9월 1일', '2025년 9월', '2025년 9월 1일'],
-      ['9월', '2025년 Q3', '2025년 9월'],
-      ['9월', '2025년', '2025년 9월'],
+      ['9월', '2025년 Q3', '2025년 9월 1일'],
+      ['9월', '2025년', '2025년 9월 1일'],
     ]);
   });
 
@@ -132,7 +132,7 @@ describe('resolveFormatters with format overrides', () => {
 
     expect(header(afternoon)).toBe('2025년 3분기');
     expect(tick(afternoon)).toBe('9월');
-    expect(tooltip(afternoon)).toBe('2025년 9월');
+    expect(tooltip(afternoon)).toBe('2025년 9월 1일');
   });
 
   it('leaves other scales alone', () => {
@@ -193,8 +193,9 @@ describe('edge formatter', () => {
     expect(edge(end)).toBe('Jan 17');
   });
 
-  it('keeps the year where a span can cross one', () => {
-    expect(resolveFormatters('quarter').edge(start)).toBe('Jan 2026');
+  it.each(['quarter', 'year'] as const)('prints the day at %s scale too', (scale) => {
+    expect(resolveFormatters(scale).edge(start)).toBe('Jan 15');
+    expect(resolveFormatters(scale, { locale: 'ko-KR' }).edge(start)).toBe('1월 15일');
   });
 
   it('writes only the clock at the scale whose ticks are hours', () => {

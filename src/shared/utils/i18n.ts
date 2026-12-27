@@ -41,16 +41,16 @@ const TOOLTIP_OPTIONS: Record<GanttScaleKey, Intl.DateTimeFormatOptions> = {
   day: { ...UTC_DATE, ...CLOCK, timeZoneName: 'short' },
   week: UTC_DATE,
   month: UTC_DATE,
-  quarter: UTC_MONTH,
-  year: UTC_MONTH,
+  quarter: UTC_DATE,
+  year: UTC_DATE,
 };
 
 const RANGE_OPTIONS: Record<GanttScaleKey, Intl.DateTimeFormatOptions> = {
   day: { ...CLOCK, timeZoneName: 'short' },
   week: { month: 'short', day: 'numeric' },
   month: { month: 'short', day: 'numeric' },
-  quarter: UTC_MONTH,
-  year: UTC_MONTH,
+  quarter: { month: 'short', day: 'numeric' },
+  year: { month: 'short', day: 'numeric' },
 };
 
 const RANGE_SEPARATOR = ' \u2013 ';
