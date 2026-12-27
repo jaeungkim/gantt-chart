@@ -112,7 +112,7 @@ export function useGanttRowDrag({
     const handlePointerMove = (moveEvent: PointerEvent) => {
       if (moveEvent.pointerId !== pointerId) return;
       lastClientY = moveEvent.clientY;
-      storeApi.getState().setReorderDraft(resolveDrop(moveEvent.clientY));
+      storeApi.setState({ reorderDraft: resolveDrop(moveEvent.clientY) });
     };
 
     const cancelDrag = () => {
@@ -126,7 +126,7 @@ export function useGanttRowDrag({
         element.releasePointerCapture(pointerId);
       } catch {}
       cleanupRef.current = null;
-      storeApi.getState().setReorderDraft(null);
+      storeApi.setState({ reorderDraft: null });
     };
 
     const handlePointerCancel = (cancelEvent: PointerEvent) => {

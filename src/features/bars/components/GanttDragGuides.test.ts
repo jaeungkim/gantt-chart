@@ -12,6 +12,7 @@ import { pointer, render } from "shared/testing/dom";
 import { stylesheet } from "shared/utils/stylesheet.test-utils";
 import type { GanttDragMode } from "shared/types";
 import { computeTimelineData } from "features/timeline/utils/geometry";
+import { resolveFormatters } from "shared/utils/i18n";
 import GanttDragGuides from "./GanttDragGuides";
 
 const css = stylesheet;
@@ -139,7 +140,7 @@ describe("drag readout writes the cell the moving edge lands in", () => {
     widthPx,
   }));
   const isoDay = (date: Date) => date.toISOString().slice(0, 10);
-  const localeOptions = { formats: { day: { tooltip: isoDay } } };
+  const formatters = resolveFormatters("day", { formats: { day: { tooltip: isoDay } } });
 
   const renderDrag = async (mode: GanttDragMode, barLeft: number, barWidth: number) => {
     const store = createGanttStore("day");
@@ -157,9 +158,9 @@ describe("drag readout writes the cell the moving edge lands in", () => {
       order: 1,
       originalOrder: 1,
     } satisfies TaskTransformed;
-    store.getState().setBottomRowCells(cells);
-    store.getState().setTransformedTasks([pressed]);
-    store.getState().setBarDrag({ task: pressed, mode });
+    store.setState({ bottomRowCells: cells });
+    store.setState({ transformedTasks: [pressed] });
+    store.setState({ barDrag: { task: pressed, mode } });
     store.getState().setDragOffsets({
       a: {
         offsetX: 0,
@@ -172,7 +173,7 @@ describe("drag readout writes the cell the moving edge lands in", () => {
       createElement(
         GanttStoreContext.Provider,
         { value: store },
-        createElement(GanttDragGuides, { localeOptions })
+        createElement(GanttDragGuides, { formatters })
       )
     );
     return host;
@@ -243,13 +244,13 @@ describe("drag readout follows the bar when the timeline grows at the front mid-
         before: prependedTicks,
         after: 0,
       });
-      store.getState().setBottomRowCells(data.bottomCells);
-      store.getState().setTransformedTasks(data.transformedTasks);
+      store.setState({ bottomRowCells: data.bottomCells });
+      store.setState({ transformedTasks: data.transformedTasks });
       return data.transformedTasks[0];
     };
 
     const pressed = sync(0);
-    store.getState().setBarDrag({ task: pressed, mode: "bar" });
+    store.setState({ barDrag: { task: pressed, mode: "bar" } });
     store.getState().setDragOffsets({
       a: {
         offsetX: -144,
@@ -262,7 +263,7 @@ describe("drag readout follows the bar when the timeline grows at the front mid-
     expect(now.barLeft).toBeGreaterThan(pressed.barLeft);
 
     const html = renderToStaticMarkup(
-      createElement(GanttStoreContext.Provider, { value: store }, createElement(GanttDragGuides))
+      createElement(GanttStoreContext.Provider, { value: store }, createElement(GanttDragGuides, { formatters: resolveFormatters("week") }))
     );
     const drawnLeft = now.barLeft - 144;
     expect(html).toContain(`class="gantt-drag-footprint" style="left:${drawnLeft}px`);

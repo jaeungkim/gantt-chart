@@ -1,23 +1,17 @@
 import { useMemo } from "react";
 import { useGanttStore } from "shared/context";
-import type { GanttLocaleOptions } from "shared/types";
-import { resolveFormatters } from "shared/utils/i18n";
+import type { GanttFormatters } from "shared/types";
 import { tickAxis, tickCellAt } from "features/timeline/utils/tickAxis";
 
 export default function GanttDragGuides({
-  localeOptions,
+  formatters: { edge, range },
 }: {
-  localeOptions?: GanttLocaleOptions;
+  formatters: GanttFormatters;
 }) {
   const barDrag = useGanttStore((store) => store.barDrag);
   const dragOffsets = useGanttStore((store) => store.dragOffsets);
-  const selectedScale = useGanttStore((store) => store.selectedScale);
   const bottomRowCells = useGanttStore((store) => store.bottomRowCells);
   const transformedTasks = useGanttStore((store) => store.transformedTasks);
-  const { edge, range } = useMemo(
-    () => resolveFormatters(selectedScale, localeOptions),
-    [selectedScale, localeOptions]
-  );
 
   const axis = useMemo(() => tickAxis(bottomRowCells), [bottomRowCells]);
 

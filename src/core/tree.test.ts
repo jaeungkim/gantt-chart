@@ -119,19 +119,19 @@ describe('collectSubtreeIds', () => {
 
 describe('getVisibleTasks', () => {
   it('hides the whole subtree of a collapsed parent', () => {
-    const visible = getVisibleTasks(nested(), ['a']);
+    const visible = getVisibleTasks(nested(), new Set(['a']));
 
     expect(visible.map((t) => t.id)).toEqual(['root', 'a', 'b']);
   });
 
   it('hides descendants of a collapsed ancestor several levels up', () => {
-    const visible = getVisibleTasks(nested(), ['root']);
+    const visible = getVisibleTasks(nested(), new Set(['root']));
 
     expect(visible.map((t) => t.id)).toEqual(['root']);
   });
 
   it('keeps a collapsed id inside an already hidden branch harmless', () => {
-    const visible = getVisibleTasks(nested(), ['root', 'a']);
+    const visible = getVisibleTasks(nested(), new Set(['root', 'a']));
 
     expect(visible.map((t) => t.id)).toEqual(['root']);
   });
@@ -139,11 +139,11 @@ describe('getVisibleTasks', () => {
   it('returns the same array when nothing is collapsed', () => {
     const tasks = nested();
 
-    expect(getVisibleTasks(tasks, [])).toBe(tasks);
+    expect(getVisibleTasks(tasks, new Set([]))).toBe(tasks);
   });
 
   it('ignores collapsed ids that are not in the data', () => {
-    const visible = getVisibleTasks(nested(), ['ghost']);
+    const visible = getVisibleTasks(nested(), new Set(['ghost']));
 
     expect(visible).toHaveLength(5);
   });
@@ -151,7 +151,7 @@ describe('getVisibleTasks', () => {
   it('does not hang when the collapsed task sits on a cycle', () => {
     const cyclic = [task('a', 'b'), task('b', 'a'), task('c', null)];
 
-    expect(getVisibleTasks(cyclic, ['a']).map((t) => t.id)).toEqual([
+    expect(getVisibleTasks(cyclic, new Set(['a'])).map((t) => t.id)).toEqual([
       'a',
       'b',
       'c',

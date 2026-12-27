@@ -22,9 +22,7 @@ export function useGanttWheelZoom({
   viewportInsetPx,
   zoomTo,
 }: UseGanttWheelZoomParams): void {
-  const scaleRef = useLatestRef(selectedScale);
-  const cellsRef = useLatestRef(bottomRowCells);
-  const insetRef = useLatestRef(viewportInsetPx);
+  const latestRef = useLatestRef({ selectedScale, bottomRowCells, viewportInsetPx });
 
   useEffect(() => {
     if (!enabled) return;
@@ -46,11 +44,11 @@ export function useGanttWheelZoom({
       accumulator = state;
       if (!step) return;
 
-      const nextScale = stepScale(scaleRef.current, step);
-      if (nextScale === scaleRef.current) return;
+      const { selectedScale, bottomRowCells, viewportInsetPx: inset } = latestRef.current;
+      const nextScale = stepScale(selectedScale, step);
+      if (nextScale === selectedScale) return;
 
       const rect = scrollEl.getBoundingClientRect();
-      const inset = insetRef.current;
       const viewportX =
         Math.min(
           Math.max(event.clientX - rect.left, inset),
@@ -59,8 +57,8 @@ export function useGanttWheelZoom({
 
       const date = dateAtOffsetPx(
         scrollEl.scrollLeft + viewportX,
-        cellsRef.current,
-        scaleRef.current
+        bottomRowCells,
+        selectedScale
       );
       if (!date) return;
 
@@ -69,5 +67,5 @@ export function useGanttWheelZoom({
 
     scrollEl.addEventListener("wheel", handleWheel, { passive: false });
     return () => scrollEl.removeEventListener("wheel", handleWheel);
-  }, [enabled, zoomTo, scrollRef, scaleRef, cellsRef, insetRef]);
+  }, [enabled, zoomTo, scrollRef, latestRef]);
 }

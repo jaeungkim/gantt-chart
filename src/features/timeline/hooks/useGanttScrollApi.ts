@@ -10,7 +10,7 @@ import {
 import { fitScale } from "features/timeline/utils/viewport";
 import { GanttScrollApi, GanttScrollOptions, GanttZoomAnchor } from "features/timeline/types";
 import { GANTT_SCALE_CONFIG, HEADER_HEIGHT } from "shared/constants";
-import { useGanttStore, useGanttStoreApi } from "shared/context";
+import { useGanttStoreApi } from "shared/context";
 import { useLatestRef } from "shared/hooks/useLatestRef";
 
 interface UseGanttScrollApiParams {
@@ -47,7 +47,6 @@ export function useGanttScrollApi({
 }: UseGanttScrollApiParams): GanttScrollApi {
   const { rowHeight } = geometry;
   const storeApi = useGanttStoreApi();
-  const setSelectedScale = useGanttStore((store) => store.setSelectedScale);
 
   const scrollToDateNow = useCallback(
     (date: string | Date, options?: GanttScrollOptions) => {
@@ -167,7 +166,7 @@ export function useGanttScrollApi({
         : null;
 
       if (!date) {
-        setSelectedScale(scale);
+        storeApi.getState().setSelectedScale(scale);
         return;
       }
       zoomTo(scale, { date, viewportX });
@@ -177,7 +176,7 @@ export function useGanttScrollApi({
       viewportInsetPx,
       bottomRowCells,
       selectedScale,
-      setSelectedScale,
+      storeApi,
       zoomTo,
     ]
   );

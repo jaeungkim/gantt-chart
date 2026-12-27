@@ -244,7 +244,7 @@ describe("two entries for one pair of tasks", () => {
     ];
     const store = createGanttStore("month");
     store.getInitialState = store.getState;
-    store.getState().setSelectedDependency({ sourceId: "b", targetId: "a" });
+    store.setState({ selectedDependency: { sourceId: "b", targetId: "a" } });
 
     const html = renderToStaticMarkup(
       createElement(

@@ -9,7 +9,7 @@ import type { Task, TaskDependency } from 'core/types';
 
 /** The chart-wide interaction props as one type (there is no `interaction` prop); a task's own field of the same name wins. See https://gantt.jaeungkim.com/docs/ref/interaction-config */
 export interface GanttInteractionConfig {
-  /** Blocks every editing gesture on every task (default `false`); any `allowX` flag, on the chart or the task, beats it. */
+  /** Blocks every edit on every task (default false). Any `allowX` flag or a task's own `readOnly` beats it, and it never blocks reordering. */
   readOnly?: boolean;
   /** Dragging a bar along the timeline; allowed unless `readOnly`. */
   allowMove?: boolean;
@@ -17,17 +17,17 @@ export interface GanttInteractionConfig {
   allowResize?: boolean;
   /** Editing progress in the detail panel, as bars have no progress handle; allowed unless `readOnly`, never on a summary row. */
   allowProgressChange?: boolean;
-  /** Drawing a dependency from or onto a bar; allowed unless `readOnly`. */
+  /** Drawing a dependency from or onto a bar; allowed unless `readOnly`, and the task at each end must allow it. */
   allowLinkCreate?: boolean;
   /** Selecting and deleting a dependency arrow, where the successor's flag decides; allowed unless `readOnly`. */
   allowLinkDelete?: boolean;
   /** Drawing a task below the last row, the Add task button and `addTask()`; allowed unless `readOnly`, chart-wide only, and needs `onTaskCreate`. */
   allowTaskCreate?: boolean;
-  /** Dragging a task-list row to a new position or parent; opt-in (default `false`), and never a row lane-mates share. */
+  /** Dragging a task-list row to a new position or parent; opt-in (default `false`), and never a row lane-mates share. A move rewrites `sequence`, and `parentId` on a re-parent. */
   allowReorder?: boolean;
-  /** Earliest date a drag or a built-in detail-panel edit can reach, as an ISO string read in UTC. */
+  /** Earliest date a drag or a built-in detail-panel edit can reach, as an ISO string read in UTC. A task's own value wins. */
   minDate?: string;
-  /** Latest date a drag or a built-in detail-panel edit can reach, as an ISO string read in UTC. */
+  /** Latest date a drag or a built-in detail-panel edit can reach, as an ISO string read in UTC. A task's own value wins. */
   maxDate?: string;
 }
 
@@ -42,11 +42,9 @@ interface ResolvedTaskInteraction {
   maxDate?: string;
 }
 
-const NO_INTERACTION_CONFIG: GanttInteractionConfig = {};
-
 export function resolveTaskInteraction(
   task: Task & { isSummary?: boolean },
-  config: GanttInteractionConfig = NO_INTERACTION_CONFIG
+  config: GanttInteractionConfig = {}
 ): ResolvedTaskInteraction {
   const resolve = (
     taskFlag: boolean | undefined,
@@ -81,7 +79,7 @@ export function resolveTaskInteraction(
 }
 
 export function canCreateTasks(
-  config: GanttInteractionConfig = NO_INTERACTION_CONFIG
+  config: GanttInteractionConfig = {}
 ): boolean {
   return config.allowTaskCreate ?? !config.readOnly;
 }
@@ -119,8 +117,6 @@ export interface TaskTransformed extends Task {
   originalOrder: number;
   /** Whether the task has children while `hierarchy` is on; its dates roll up, so resize and progress editing are off and a move takes the subtree along. */
   isSummary?: boolean;
-  /** Copied through from `Task.dependencies`. */
-  dependencies?: TaskDependency[];
 }
 
 export interface RenderedDependency extends TaskDependency {

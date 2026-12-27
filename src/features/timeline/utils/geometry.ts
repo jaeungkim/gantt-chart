@@ -19,7 +19,7 @@ import {
 } from "shared/task";
 import dayjs, { startOfQuarter, startOfWeek } from "core/dates";
 import { resolveFormatters, resolveLabelUnit } from "shared/utils/i18n";
-import { NO_RANGE_EXTENSION } from "features/timeline/utils/viewport";
+import { msPerPx, NO_RANGE_EXTENSION } from "features/timeline/utils/viewport";
 import { tickAxis, tickCellAt } from "./tickAxis";
 import { transformTasks } from "./transform";
 import { buildTaskTree, rollUpTasks } from "core/tree";
@@ -51,14 +51,10 @@ export function originShiftPx(
 ): number {
   if (!prevTicks.length || !nextTicks.length) return 0;
 
-  const prevOrigin = prevTicks[0].startDate;
-  const nextOrigin = nextTicks[0].startDate;
-  const diff = prevOrigin.valueOf() - nextOrigin.valueOf();
-  if (diff === 0) return 0;
-
-  if (diff > 0) return calculateDateOffsetPx(prevOrigin, nextTicks, scaleKey) ?? 0;
-
-  return -(calculateDateOffsetPx(nextOrigin, prevTicks, scaleKey) ?? 0);
+  return (
+    calculateDateOffsetPx(prevTicks[0].startDate, nextTicks, scaleKey) ??
+    0 - (calculateDateOffsetPx(nextTicks[0].startDate, prevTicks, scaleKey) ?? 0)
+  );
 }
 
 export function computeNonWorkingRanges(
@@ -115,9 +111,7 @@ export function pxBetweenDates(
   to: Dayjs,
   scaleKey: GanttScaleKey
 ): number {
-  const { dragStepUnit, dragStepAmount, basePxPerDragStep } =
-    GANTT_SCALE_CONFIG[scaleKey];
-  return (to.diff(from, dragStepUnit, true) / dragStepAmount) * basePxPerDragStep;
+  return to.diff(from) / msPerPx(scaleKey);
 }
 
 export function toDragBounds(
@@ -129,32 +123,13 @@ export function toDragBounds(
 }
 
 export function clampDragDates(
-  mode: GanttDragMode,
+  mode: Exclude<GanttDragMode, "bar">,
   startDate: Dayjs,
   endDate: Dayjs,
   bounds: GanttDragBounds,
   scaleKey: GanttScaleKey
 ): { startDate: Dayjs; endDate: Dayjs } {
   const { min, max } = bounds;
-  if (!min && !max) return { startDate, endDate };
-
-  if (mode === "bar") {
-    let start = startDate;
-    let end = endDate;
-
-    if (max && end.valueOf() > max.valueOf()) {
-      const overshoot = end.valueOf() - max.valueOf();
-      start = start.subtract(overshoot, "millisecond");
-      end = max;
-    }
-    if (min && start.valueOf() < min.valueOf()) {
-      const overshoot = min.valueOf() - start.valueOf();
-      start = min;
-      end = end.add(overshoot, "millisecond");
-    }
-
-    return { startDate: start, endDate: end };
-  }
 
   if (mode === "left") {
     let start = startDate;
@@ -189,50 +164,33 @@ export function collectMoveMembers(
   rawTasks: Task[],
   movingIds: Set<string>,
   target: TaskTransformed,
-  bounds: GanttDragBounds | null,
   interaction?: GanttInteractionConfig
 ): MoveMember[] {
-  const members: MoveMember[] = [];
+  return rawTasks.flatMap((raw) => {
+    if (!movingIds.has(raw.id)) return [];
 
-  for (const task of rawTasks) {
-    if (!movingIds.has(task.id)) continue;
-
-    const isTarget = task.id === target.id;
-    const member = resolveTaskInteraction(task, interaction);
-    const own = isTarget ? bounds : toDragBounds(member.minDate, member.maxDate);
-    if (!own) continue;
-
-    members.push({
-      start: dayjs(isTarget ? target.startDate : task.startDate),
-      end: dayjs(isTarget ? target.endDate : task.endDate),
-      bounds: own,
-    });
-  }
-
-  return members;
+    const task = raw.id === target.id ? target : raw;
+    const { minDate, maxDate } = resolveTaskInteraction(task, interaction);
+    const bounds = toDragBounds(minDate, maxDate);
+    return bounds
+      ? [{ start: dayjs(task.startDate), end: dayjs(task.endDate), bounds }]
+      : [];
+  });
 }
 
 export function clampMoveDelta(
   members: MoveMember[],
-  requestedMs: number,
-  scaleKey: GanttScaleKey
+  requestedMs: number
 ): number {
   const lo = Math.min(0, requestedMs);
   const hi = Math.max(0, requestedMs);
 
   let delta = requestedMs;
-  for (const member of members) {
-    const { startDate } = clampDragDates(
-      "bar",
-      member.start.add(requestedMs, "millisecond"),
-      member.end.add(requestedMs, "millisecond"),
-      member.bounds,
-      scaleKey
-    );
-    const allowed = Math.min(
-      hi,
-      Math.max(lo, startDate.valueOf() - member.start.valueOf())
-    );
+  for (const { start, end, bounds } of members) {
+    let allowed = requestedMs;
+    if (bounds.max && bounds.max.diff(end) < allowed) allowed = bounds.max.diff(end);
+    if (bounds.min && bounds.min.diff(start) > allowed) allowed = bounds.min.diff(start);
+    allowed = Math.min(hi, Math.max(lo, allowed));
     if (Math.abs(allowed) < Math.abs(delta)) delta = allowed;
   }
 
@@ -244,25 +202,10 @@ export function calculateDateOffsetPx(
   timelineTicks: GanttBottomRowCell[],
   scaleKey: GanttScaleKey
 ): number | null {
-  if (!timelineTicks.length) return null;
-
-  const { tickUnit, unitPerTick } = GANTT_SCALE_CONFIG[scaleKey];
-  const time = date.valueOf();
-
-  if (time < timelineTicks[0].startDate.valueOf()) return null;
-
-  let offset = 0;
-  for (const tick of timelineTicks) {
-    const tickStart = tick.startDate.valueOf();
-    const tickEnd = tick.startDate.add(unitPerTick, tickUnit).valueOf();
-
-    if (time < tickEnd) {
-      return offset + ((time - tickStart) / (tickEnd - tickStart)) * tick.widthPx;
-    }
-    offset += tick.widthPx;
-  }
-
-  return null;
+  const range = timelineRange(timelineTicks, scaleKey);
+  const inside =
+    range && !date.isBefore(range.start) && date.isBefore(range.end);
+  return inside ? pxBetweenDates(range.start, date, scaleKey) : null;
 }
 
 export function dateAtOffsetPx(
@@ -270,22 +213,11 @@ export function dateAtOffsetPx(
   timelineTicks: GanttBottomRowCell[],
   scaleKey: GanttScaleKey
 ): Dayjs | null {
-  if (!timelineTicks.length || offsetPx < 0) return null;
+  const range = timelineRange(timelineTicks, scaleKey);
+  if (!range || offsetPx < 0) return null;
 
-  const { tickUnit, unitPerTick } = GANTT_SCALE_CONFIG[scaleKey];
-
-  let offset = 0;
-  for (const tick of timelineTicks) {
-    if (offsetPx < offset + tick.widthPx) {
-      const startMs = tick.startDate.valueOf();
-      const tickMs = tick.startDate.add(unitPerTick, tickUnit).valueOf() - startMs;
-      const ratio = tick.widthPx > 0 ? (offsetPx - offset) / tick.widthPx : 0;
-      return dayjs(startMs + ratio * tickMs);
-    }
-    offset += tick.widthPx;
-  }
-
-  return null;
+  const date = range.start.add(offsetPx * msPerPx(scaleKey), "millisecond");
+  return date.isBefore(range.end) ? date : null;
 }
 
 export function timelineRange(
@@ -357,33 +289,20 @@ function createBottomRowCells(
   rangeEnd: Dayjs,
   selectedScale: GanttScaleKey
 ): GanttBottomRowCell[] {
-  const config = GANTT_SCALE_CONFIG[selectedScale];
-  const {
-    tickUnit,
-    unitPerTick,
-    basePxPerDragStep,
-    dragStepUnit,
-    dragStepAmount,
-  } = config;
+  const { tickAlign, tickUnit, unitPerTick } = GANTT_SCALE_CONFIG[selectedScale];
 
   const cells: GanttBottomRowCell[] = [];
-  let current = config.tickAlign
-    ? groupStartDate(rangeStart, config.tickAlign)
+  let current = tickAlign
+    ? groupStartDate(rangeStart, tickAlign)
     : rangeStart.startOf(tickUnit);
-  const maxTime = rangeEnd.valueOf();
-  const dragStepRatio = basePxPerDragStep / dragStepAmount;
 
-  while (current.valueOf() < maxTime) {
-    const nextTick = current.add(unitPerTick, tickUnit);
-    const tickDuration = nextTick.diff(current, dragStepUnit);
-    const widthPx = tickDuration * dragStepRatio;
-
+  while (current.isBefore(rangeEnd)) {
+    const next = current.add(unitPerTick, tickUnit);
     cells.push({
       startDate: current,
-      widthPx,
+      widthPx: pxBetweenDates(current, next, selectedScale),
     });
-
-    current = nextTick;
+    current = next;
   }
 
   return cells;

@@ -131,13 +131,7 @@ export function useGanttBarDrag(
     const movingIds = new Set(taskIds);
 
     const bounds = toDragBounds(minDate, maxDate);
-    const boundedMembers = collectMoveMembers(
-      rawTasks,
-      movingIds,
-      task,
-      bounds,
-      interaction
-    );
+    const boundedMembers = collectMoveMembers(rawTasks, movingIds, task, interaction);
 
     draggingRef.current = true;
     const taskStart = dayjs(task.startDate);
@@ -159,12 +153,10 @@ export function useGanttBarDrag(
     let dragSteps = 0;
     let lastClientX = initialClientX;
     let autoScrollPx = 0;
-    let snapDays = 0;
-    let moveDeltaMs: number | null = null;
-    let clamped: { startDate: Dayjs; endDate: Dayjs } | null = null;
-    let resizedEdge = mode === "left" ? initialStartDate : initialEndDate;
+    let newStartDate = initialStartDate;
+    let newEndDate = initialEndDate;
 
-    storeApi.getState().setBarDrag({ task, mode });
+    storeApi.setState({ barDrag: { task, mode } });
     try {
       element.setPointerCapture(pointerId);
     } catch {}
@@ -195,107 +187,39 @@ export function useGanttBarDrag(
         return;
       }
 
-      const draggedPx = steps * basePxPerDragStep;
       const shift = (date: Dayjs) => shiftByDragSteps(date, steps, selectedScale);
+      newStartDate = mode === "right" ? initialStartDate : shift(initialStartDate);
+      newEndDate = mode === "left" ? initialEndDate : shift(initialEndDate);
 
-      let newStartDate: Dayjs;
-      let newEndDate: Dayjs;
-      let offsetX = 0;
-      let offsetWidth = 0;
-
-      switch (mode) {
-        case "bar":
-          newStartDate = shift(initialStartDate);
-          newEndDate = shift(initialEndDate);
-          offsetX = draggedPx;
-          offsetWidth = 0;
-          break;
-
-        case "left":
-          newStartDate = shift(initialStartDate);
-          newEndDate = initialEndDate;
-          offsetX = draggedPx;
-          offsetWidth = -draggedPx;
-          break;
-
-        case "right":
-          newStartDate = initialStartDate;
-          newEndDate = shift(initialEndDate);
-          offsetX = 0;
-          offsetWidth = draggedPx;
-          break;
-      }
-
-      snapDays = 0;
       if (calendar?.skipsNonWorkingDays) {
         const anchor =
           mode === "right" ? newEndDate.subtract(1, "millisecond") : newStartDate;
         const snapped = dayjs(calendar.snapForward(anchor.toDate()));
-        snapDays = snapped.diff(anchor, "day");
+        const snapDays = snapped.diff(anchor, "day");
 
-        if (mode === "left" && snapped.valueOf() >= newEndDate.valueOf()) {
-          snapDays = 0;
+        if (mode !== "left") newEndDate = newEndDate.add(snapDays, "day");
+        if (mode === "bar" || (mode === "left" && snapped.isBefore(newEndDate))) {
+          newStartDate = snapped;
         }
-      }
-
-      if (snapDays) {
-        const snapPx = pxBetweenDates(
-          newStartDate,
-          newStartDate.add(snapDays, "day"),
-          selectedScale
-        );
-        if (mode !== "right") {
-          newStartDate = newStartDate.add(snapDays, "day");
-          offsetX += snapPx;
-        }
-        if (mode !== "left") {
-          newEndDate = newEndDate.add(snapDays, "day");
-        }
-        if (mode === "left") offsetWidth -= snapPx;
-        if (mode === "right") offsetWidth += snapPx;
       }
 
       if (mode === "bar") {
-        if (boundedMembers.length) {
-          const requestedMs =
-            newStartDate.valueOf() - initialStartDate.valueOf();
-          const deltaMs = clampMoveDelta(
-            boundedMembers,
-            requestedMs,
-            selectedScale
-          );
-          moveDeltaMs = deltaMs;
-          newStartDate = initialStartDate.add(deltaMs, "millisecond");
-          newEndDate = initialEndDate.add(deltaMs, "millisecond");
-        }
+        const deltaMs = clampMoveDelta(boundedMembers, newStartDate.diff(initialStartDate));
+        newStartDate = initialStartDate.add(deltaMs, "millisecond");
+        newEndDate = initialEndDate.add(deltaMs, "millisecond");
       } else if (bounds) {
-        clamped = clampDragDates(
+        ({ startDate: newStartDate, endDate: newEndDate } = clampDragDates(
           mode,
           newStartDate,
           newEndDate,
           bounds,
           selectedScale
-        );
-        newStartDate = clamped.startDate;
-        newEndDate = clamped.endDate;
+        ));
       }
 
-      if (moveDeltaMs !== null || clamped) {
-        const startPx = pxBetweenDates(
-          initialStartDate,
-          newStartDate,
-          selectedScale
-        );
-        const endPx = pxBetweenDates(
-          initialEndDate,
-          newEndDate,
-          selectedScale
-        );
-        offsetX = startPx;
-        offsetWidth = endPx - startPx;
-      }
-
-      resizedEdge = mode === "left" ? newStartDate : newEndDate;
+      const offsetX = pxBetweenDates(initialStartDate, newStartDate, selectedScale);
+      const offsetWidth =
+        pxBetweenDates(initialEndDate, newEndDate, selectedScale) - offsetX;
 
       const offsets: Record<string, GanttDragOffset> = {};
       for (const id of taskIds) {
@@ -379,7 +303,7 @@ export function useGanttBarDrag(
     const endDrag = () => {
       undoAutoScroll();
       draggingRef.current = false;
-      storeApi.getState().setBarDrag(null);
+      storeApi.setState({ barDrag: null });
       storeApi.getState().clearDragOffsets(taskIds);
     };
 
@@ -409,17 +333,14 @@ export function useGanttBarDrag(
         return;
       }
 
-      const shiftDate = (date: string) => {
-        if (!dayjs(date).isValid()) return date;
-        return moveDeltaMs !== null
-          ? dayjs(date).add(moveDeltaMs, "millisecond").toISOString()
-          : shiftByDragSteps(dayjs(date), dragSteps, selectedScale)
-              .add(snapDays, "day")
-              .toISOString();
-      };
+      const deltaMs = newStartDate.diff(initialStartDate);
+      const shiftDate = (date: string) =>
+        dayjs(date).isValid()
+          ? dayjs(date).add(deltaMs, "millisecond").toISOString()
+          : date;
 
       draggingRef.current = false;
-      storeApi.getState().setBarDrag(null);
+      storeApi.setState({ barDrag: null });
 
       const draggedTasks = storeApi.getState().rawTasks.map((t) => {
         if (!movingIds.has(t.id)) return t;
@@ -435,18 +356,18 @@ export function useGanttBarDrag(
           case "left":
             return {
               ...t,
-              startDate: resizedEdge.toISOString(),
+              startDate: newStartDate.toISOString(),
             };
 
           case "right":
             return {
               ...t,
-              endDate: resizedEdge.toISOString(),
+              endDate: newEndDate.toISOString(),
             };
         }
       });
 
-      storeApi.getState().setRawTasks(draggedTasks);
+      storeApi.setState({ rawTasks: draggedTasks });
       optionsRef.current.onTasksChange?.(draggedTasks);
     };
 

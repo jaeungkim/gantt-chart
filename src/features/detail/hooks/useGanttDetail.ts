@@ -2,31 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGanttStoreApi } from "shared/context";
 import { TaskTransformed } from "shared/task";
 
-interface ResolvedDetailState<T extends { id: string }> {
-  openId: string | null;
-  task: T | null;
-}
-
-export function resolveDetailState<T extends { id: string }>({
-  enabled,
-  detailTaskId,
-  uncontrolled,
-  tasks,
-}: {
-  enabled: boolean;
-  detailTaskId?: string | null;
-  uncontrolled: string | null;
-  tasks: T[];
-}): ResolvedDetailState<T> {
-  if (!enabled) return { openId: null, task: null };
-
-  const openId = detailTaskId !== undefined ? detailTaskId : uncontrolled;
-  if (openId === null) return { openId: null, task: null };
-
-  const task = tasks.find((entry) => entry.id === openId) ?? null;
-  return { openId, task };
-}
-
 const holds = (list: { id: string }[], id: string) =>
   list.some((entry) => entry.id === id);
 
@@ -54,9 +29,10 @@ export function useGanttDetail({
   const pendingRef = useRef<string | null>(null);
   const controlled = detailTaskId !== undefined;
 
-  const { task } = useMemo(
-    () => resolveDetailState({ enabled, detailTaskId, uncontrolled, tasks }),
-    [enabled, detailTaskId, uncontrolled, tasks]
+  const openId = enabled ? (controlled ? detailTaskId : uncontrolled) : null;
+  const task = useMemo(
+    () => tasks.find((entry) => entry.id === openId) ?? null,
+    [tasks, openId]
   );
 
   if (!controlled && uncontrolled !== null && task === null) setUncontrolled(null);

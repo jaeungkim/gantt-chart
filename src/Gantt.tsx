@@ -3,10 +3,6 @@ import GanttDependencyArrows from "features/dependencies/components/GanttDepende
 import GanttDragGuides from "features/bars/components/GanttDragGuides";
 import GanttGridSplitter from "features/task-list/components/GanttGridSplitter";
 import GanttTaskAddRow from "features/task-list/components/GanttTaskAddRow";
-import {
-  GanttTodayDot,
-  GanttTodayLine,
-} from "features/timeline/components/GanttTodayLine";
 import GanttTaskGrid from "features/task-list/components/GanttTaskGrid";
 import GanttBarsLayer from "features/bars/components/GanttBarsLayer";
 import GanttHolidayLabels from "features/timeline/components/GanttHolidayLabels";
@@ -29,7 +25,6 @@ import {
   useGanttDrawCreate,
 } from "features/bars/hooks/useGanttDrawCreate";
 import { useGanttRowModel } from "features/rows/hooks/useGanttRowModel";
-import { useGanttSelectors } from "./useGanttSelectors";
 import { useGanttSelection } from "features/selection/hooks/useGanttSelection";
 import GanttDetailPanel from "features/detail/components/GanttDetailPanel";
 import { useGanttDetail } from "features/detail/hooks/useGanttDetail";
@@ -44,7 +39,7 @@ import { useGanttScaleReport } from "features/timeline/hooks/useGanttScaleReport
 import { useGanttTimelineSync } from "features/timeline/hooks/useGanttTimelineSync";
 import { useGanttWheelZoom } from "features/timeline/hooks/useGanttWheelZoom";
 import { useResolvedTheme } from "shared/hooks/useResolvedTheme";
-import { GanttStoreContext, useGanttStore } from "shared/context";
+import { GanttStoreContext, useGanttStore, useGanttStoreApi } from "shared/context";
 import { createGanttStore, snapshotTasks } from "shared/store";
 import { DEFAULT_GRID_WIDTH, resolveGeometry } from "shared/constants";
 import {
@@ -132,22 +127,19 @@ function GanttChart(
     forwardedRef,
   } = props;
 
-  const {
-    rawTasks,
-    transformedTasks,
-    bottomRowCells,
-    selectedScale,
-    syncTasksFromProps,
-  } = useGanttSelectors();
+  const storeApi = useGanttStoreApi();
+  const rawTasks = useGanttStore((store) => store.rawTasks);
+  const transformedTasks = useGanttStore((store) => store.transformedTasks);
+  const bottomRowCells = useGanttStore((store) => store.bottomRowCells);
+  const selectedScale = useGanttStore((store) => store.selectedScale);
 
   const localeOptions = useMemo(
-    () =>
-      locale === undefined &&
-      formats === undefined &&
-      firstDayOfWeek === undefined
-        ? undefined
-        : { locale, formats, firstDayOfWeek },
+    () => ({ locale, formats, firstDayOfWeek }),
     [locale, formats, firstDayOfWeek]
+  );
+  const formatters = useMemo(
+    () => resolveFormatters(selectedScale, localeOptions),
+    [selectedScale, localeOptions]
   );
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -169,16 +161,14 @@ function GanttChart(
   });
 
   const { rows, tasks: rowTasks } = useGanttRowModel({
-    rawTasks,
     tasks: transformedTasks,
     hierarchy,
     collapsedIds: collapse.collapsedIds,
   });
 
-  const setRowTasks = useGanttStore((store) => store.setRowTasks);
   useLayoutEffect(() => {
-    setRowTasks(rowTasks);
-  }, [rowTasks, setRowTasks]);
+    storeApi.setState({ rowTasks });
+  }, [rowTasks, storeApi]);
 
   const virtual = useGanttVirtualization({
     rowCount: rows.length,
@@ -260,24 +250,6 @@ function GanttChart(
 
   const slide = useGanttDetailSlide(detail.task);
 
-  const barOptions = useMemo(
-    () => ({
-      onTasksChange,
-      onTaskActivate: activateTask,
-      onTaskDoubleClick,
-      showTooltip,
-      tooltip: resolveFormatters(selectedScale, localeOptions).tooltip,
-    }),
-    [
-      onTasksChange,
-      activateTask,
-      onTaskDoubleClick,
-      showTooltip,
-      selectedScale,
-      localeOptions,
-    ]
-  );
-
   const canCreateTask = onTaskCreate !== undefined && canCreateTasks(interaction);
   const { onDrawPointerDown, consumeDrawClick, ghost } = useGanttDrawCreate({
     enabled: canCreateTask,
@@ -301,8 +273,8 @@ function GanttChart(
     if (snapshot === syncedTasksRef.current) return;
 
     syncedTasksRef.current = snapshot;
-    syncTasksFromProps(tasks);
-  }, [tasks, syncTasksFromProps]);
+    storeApi.getState().syncTasksFromProps(tasks);
+  }, [tasks, storeApi]);
 
   const visibleRange = useMemo(
     () =>
@@ -395,7 +367,6 @@ function GanttChart(
     "--gantt-pane-inset": `${paneInset}px`,
     "--gantt-row-height": `${geometry.rowHeight}px`,
   } as React.CSSProperties;
-  const timelineStyle = { width: `${virtual.totalWidth}px` };
 
   return (
     <section
@@ -425,26 +396,27 @@ function GanttChart(
                 />
               )}
 
-              <div className="gantt-timeline" style={timelineStyle}>
-                <div className="gantt-header-wrapper" style={timelineStyle}>
+              <div className="gantt-timeline" style={{ width: `${virtual.totalWidth}px` }}>
+                <div className="gantt-header-wrapper">
                   <GanttChartHeader
                     bottomRowCells={bottomRowCells}
                     selectedScale={selectedScale}
-                    width={virtual.totalWidth}
                     virtual={virtual}
+                    formatters={formatters}
                     localeOptions={localeOptions}
                   />
 
                   <GanttHolidayLabels ranges={nonWorkingRanges} />
-                  <GanttDragGuides localeOptions={localeOptions} />
-                  <GanttTodayDot leftPx={todayPx} />
+                  <GanttDragGuides formatters={formatters} />
+                  {todayPx !== null && (
+                    <div className="gantt-today-dot" style={{ left: `${todayPx}px` }} />
+                  )}
                 </div>
 
                 <div
                   className={`gantt-content${canCreateTask ? " drawable" : ""}`}
                   style={{
                     height: `${virtual.totalHeight + (canCreateTask ? geometry.rowHeight : 0)}px`,
-                    width: `${virtual.totalWidth}px`,
                   }}
                   onPointerDown={onDrawPointerDown}
                   onClick={handleContentClick}
@@ -456,7 +428,9 @@ function GanttChart(
                     virtualItems={virtual.virtualRows}
                   />
 
-                  <GanttTodayLine leftPx={todayPx} />
+                  {todayPx !== null && (
+                    <div className="gantt-today-marker" style={{ left: `${todayPx}px` }} />
+                  )}
 
                   {ghost && (
                     <div
@@ -484,7 +458,13 @@ function GanttChart(
                     rows={rows}
                     virtualItems={virtual.virtualRows}
                     isBarVisible={virtual.isBarVisible}
-                    options={barOptions}
+                    options={{
+                      onTasksChange,
+                      onTaskActivate: activateTask,
+                      onTaskDoubleClick,
+                      showTooltip,
+                      tooltip: formatters.tooltip,
+                    }}
                     interaction={interaction}
                     calendar={calendar}
                     autoScrollOnDrag={autoScrollOnDrag}
@@ -513,7 +493,7 @@ function GanttChart(
             task={slide.task}
             tasks={transformedTasks}
             scale={selectedScale}
-            tooltip={barOptions.tooltip}
+            tooltip={formatters.tooltip}
             interaction={interaction}
             onClose={detail.close}
             onTasksChange={onTasksChange}

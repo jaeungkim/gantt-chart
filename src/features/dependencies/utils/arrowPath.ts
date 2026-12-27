@@ -1,21 +1,16 @@
 import { MIN_RESIZABLE_WIDTH } from "shared/constants";
 import type { GanttLinkDraft } from "shared/store";
 import { RenderedDependency, TaskTransformed } from "shared/task";
-import { GanttGeometry, LinkAnchor } from "shared/types";
+import { GanttDragOffset, GanttGeometry, LinkAnchor } from "shared/types";
 import { linkTypeFromAnchors } from "features/dependencies/utils/link";
 import type { GanttVirtualization } from "features/timeline/types";
-
-interface DragOffset {
-  offsetX: number;
-  offsetWidth: number;
-}
 
 interface Point {
   x: number;
   y: number;
 }
 
-const NO_OFFSET: DragOffset = { offsetX: 0, offsetWidth: 0 };
+const NO_OFFSET: GanttDragOffset = { offsetX: 0, offsetWidth: 0 };
 
 const STUB = 12;
 const APPROACH = 12;
@@ -35,7 +30,7 @@ export function anchorPoint(
   task: TaskTransformed,
   anchor: LinkAnchor,
   geometry: GanttGeometry,
-  offset: DragOffset = NO_OFFSET,
+  offset: GanttDragOffset = NO_OFFSET,
   toward = 0
 ): Point {
   const left = task.barLeft + offset.offsetX;
@@ -124,8 +119,8 @@ export function roundedPath(points: Point[]): string {
 function arrowGeometry(
   predecessor: TaskTransformed,
   successor: TaskTransformed,
-  predecessorOffset: DragOffset,
-  successorOffset: DragOffset,
+  predecessorOffset: GanttDragOffset,
+  successorOffset: GanttDragOffset,
   depType: string,
   geometry: GanttGeometry
 ) {
@@ -217,7 +212,7 @@ export function isArrowVisible(
 
 export function buildDependencies(
   taskById: Map<string, TaskTransformed>,
-  liveOffsets: Record<string, DragOffset>,
+  liveOffsets: Record<string, GanttDragOffset>,
   geometry: GanttGeometry
 ): RenderedDependency[] {
   const dependencies: RenderedDependency[] = [];

@@ -48,25 +48,25 @@ describe('calculateDateOffsets', () => {
 
   it('skips ticks before the task and spans whole ticks', () => {
     expect(calculateDateOffsets(dayjs('2025-01-02'), dayjs('2025-01-03'), t, 'week')).toEqual({
-      barMarginLeftAmount: TICK,
-      barWidthSize: TICK,
+      barLeft: TICK,
+      barWidth: TICK,
     });
   });
 
   it('handles a task starting mid-tick', () => {
     expect(
       calculateDateOffsets(dayjs('2025-01-02T12:00'), dayjs('2025-01-03'), t, 'week'),
-    ).toEqual({ barMarginLeftAmount: TICK * 1.5, barWidthSize: TICK / 2 });
+    ).toEqual({ barLeft: TICK * 1.5, barWidth: TICK / 2 });
   });
 
   it('clamps zero-duration to 1px and returns zeros for no ticks', () => {
     expect(calculateDateOffsets(dayjs('2025-01-02'), dayjs('2025-01-02'), t, 'week')).toEqual({
-      barMarginLeftAmount: TICK,
-      barWidthSize: 1,
+      barLeft: TICK,
+      barWidth: 1,
     });
     expect(calculateDateOffsets(dayjs(), dayjs(), [], 'week')).toEqual({
-      barMarginLeftAmount: 0,
-      barWidthSize: 0,
+      barLeft: 0,
+      barWidth: 0,
     });
   });
 });

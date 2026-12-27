@@ -14,7 +14,7 @@ export function linkTypeFromAnchors(
   to: LinkAnchor
 ): DependencyType {
   const letter = (anchor: LinkAnchor) => (anchor === "end" ? "F" : "S");
-  return `${letter(from)}${letter(to)}` as DependencyType;
+  return `${letter(from)}${letter(to)}` as const;
 }
 
 interface LinkTarget {

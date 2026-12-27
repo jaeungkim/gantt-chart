@@ -44,12 +44,12 @@ export type GanttScaleKey = 'day' | 'week' | 'month' | 'quarter' | 'year';
 ```ts
 export interface GanttScaleConfig {
   labelUnit: GanttLabelUnit;
-  tickUnit: 'minute' | 'hour' | 'day' | 'week' | 'month';
+  tickUnit: 'hour' | 'day' | 'month';
   unitPerTick: number;
   /** 칸 하나가 `tickUnit` 여러 개를 담을 때 첫 칸을 맞추는 경계예요 */
   tickAlign?: GanttLabelUnit;
 
-  dragStepUnit: 'minute' | 'hour' | 'day' | 'week';
+  dragStepUnit: 'hour' | 'day';
   dragStepAmount: number;
 
   basePxPerDragStep: number;
@@ -61,13 +61,7 @@ export interface GanttScaleConfig {
 
 ```ts
 /** 상단 헤더 행이 묶는 단위 ('quarter'는 dayjs에 대응하는 단위가 없어요 - core/dates 참고) */
-export type GanttLabelUnit =
-  | 'hour'
-  | 'day'
-  | 'week'
-  | 'month'
-  | 'quarter'
-  | 'year';
+export type GanttLabelUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
 ```
 
 `GanttScaleConfig`와 `GanttLabelUnit`, `GANTT_SCALE_CONFIG` 객체는 모듈 내부에만 있고 패키지에서

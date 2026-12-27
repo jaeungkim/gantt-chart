@@ -34,6 +34,8 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gantt-border) transparent;
 }
 
 .gantt-body {
@@ -50,34 +52,6 @@
   display: flex;
   flex-direction: column;
   isolation: isolate;
-}
-
-.gantt-scroll-container {
-  scrollbar-width: thin;
-  scrollbar-color: var(--gantt-border) transparent;
-}
-
-.gantt-scroll-container::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-.gantt-scroll-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.gantt-scroll-container::-webkit-scrollbar-thumb {
-  background: var(--gantt-border);
-  border-radius: 5px;
-  border: 2px solid var(--gantt-background);
-}
-
-.gantt-scroll-container::-webkit-scrollbar-thumb:hover {
-  background: var(--gantt-muted-foreground);
-}
-
-.gantt-scroll-container::-webkit-scrollbar-corner {
-  background: transparent;
 }
 
 .gantt-content {

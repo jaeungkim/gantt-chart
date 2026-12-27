@@ -73,7 +73,7 @@ A feature can be read or deleted in one place instead of four parallel trees.
 | `src/features/task-list/` | the left pane: the grid, its columns and its splitter, plus row reordering. |
 | `src/features/selection/` | task selection. |
 | `src/features/detail/` | the task detail panel. |
-| `src/` (root) | `Gantt.tsx` composes the features, `useGanttSelectors.ts` is the store subscription it renders from, `props.ts` is the public prop surface and the ref handle, `index.ts` is the package barrel, `styles.css` is the published stylesheet, `tokens.css` holds its tokens and `Gantt.css` styles the shell `Gantt.tsx` renders. |
+| `src/` (root) | `Gantt.tsx` composes the features, `props.ts` is the public prop surface and the ref handle, `index.ts` is the package barrel, `styles.css` is the published stylesheet, `tokens.css` holds its tokens and `Gantt.css` styles the shell `Gantt.tsx` renders. |
 
 Inside a feature, files are split again by what they are: `components/`, `hooks/` and `utils/`,
 plus a `types.ts` for the types other files import and a `<feature>.css` for its styles. A feature has only the ones it needs.
@@ -82,7 +82,7 @@ in a `hooks/` folder has its own file, named after it. The listing below leaves 
 
 ```
 src/features/timeline/
-  components/  GanttChartHeader.tsx  GanttTodayLine.tsx  GanttNonWorkingLayer.tsx
+  components/  GanttChartHeader.tsx  GanttHolidayLabels.tsx  GanttNonWorkingLayer.tsx
   hooks/       useGanttTimelineSync.ts  useGanttScrollApi.ts  useGanttVirtualization.ts
   utils/       geometry.ts  transform.ts  tickAxis.ts  viewport.ts
   types.ts  timeline.css

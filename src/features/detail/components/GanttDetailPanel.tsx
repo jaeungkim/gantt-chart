@@ -162,11 +162,10 @@ export default function GanttDetailPanel({
 
   const update = useCallback(
     (patch: Partial<Omit<Task, "id">>) => {
-      const { rawTasks, setRawTasks } = storeApi.getState();
-      const updated = rawTasks.map((entry) =>
+      const updated = storeApi.getState().rawTasks.map((entry) =>
         entry.id === task.id ? { ...entry, ...patch } : entry
       );
-      setRawTasks(updated);
+      storeApi.setState({ rawTasks: updated });
       onTasksChange?.(updated);
     },
     [storeApi, task.id, onTasksChange]

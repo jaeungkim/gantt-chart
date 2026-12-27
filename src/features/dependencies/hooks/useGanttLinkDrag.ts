@@ -60,7 +60,6 @@ export function useGanttLinkDrag({
   geometry,
 }: UseGanttLinkDragParams) {
   const storeApi = useGanttStoreApi();
-  const activePointerRef = useRef<number | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const callbacksRef = useLatestRef({ onTasksChange, onDependencyCreate });
 
@@ -69,7 +68,7 @@ export function useGanttLinkDrag({
   const startLink =
     (anchor: LinkAnchor) => (e: React.PointerEvent<HTMLElement>) => {
       if (!e.isPrimary || e.button !== 0) return;
-      if (activePointerRef.current !== null) return;
+      if (cleanupRef.current) return;
 
       e.stopPropagation();
       e.preventDefault();
@@ -84,7 +83,6 @@ export function useGanttLinkDrag({
         !storeApi.getState().rawTasks.some((t) => t.id === task.id);
 
       const pointerId = e.pointerId;
-      activePointerRef.current = pointerId;
 
       try {
         handle.setPointerCapture(pointerId);
@@ -132,14 +130,16 @@ export function useGanttLinkDrag({
 
       const publishDraft = (clientX: number, clientY: number) => {
         const rect = content.getBoundingClientRect();
-        storeApi.getState().setLinkDraft({
-          fromTaskId: task.id,
-          fromAnchor: anchor,
-          fromX: from.x,
-          fromY: from.y,
-          toX: clientX - rect.left,
-          toY: clientY - rect.top,
-          ...resolveHover(clientX, clientY),
+        storeApi.setState({
+          linkDraft: {
+            fromTaskId: task.id,
+            fromAnchor: anchor,
+            fromX: from.x,
+            fromY: from.y,
+            toX: clientX - rect.left,
+            toY: clientY - rect.top,
+            ...resolveHover(clientX, clientY),
+          },
         });
       };
 
@@ -203,7 +203,7 @@ export function useGanttLinkDrag({
             return;
           }
           dragging = true;
-          storeApi.getState().setSelectedDependency(null);
+          storeApi.setState({ selectedDependency: null });
           document.body.style.cursor = "crosshair";
         }
 
@@ -223,8 +223,7 @@ export function useGanttLinkDrag({
       const cancelLink = () => {
         detachListeners();
         cleanupRef.current = null;
-        activePointerRef.current = null;
-        storeApi.getState().setLinkDraft(null);
+        storeApi.setState({ linkDraft: null });
       };
 
       const handlePointerCancel = (cancelEvent: PointerEvent) => {
@@ -263,7 +262,7 @@ export function useGanttLinkDrag({
           change.successorId,
           change.type
         );
-        storeApi.getState().setRawTasks(updatedTasks);
+        storeApi.setState({ rawTasks: updatedTasks });
         callbacksRef.current.onTasksChange?.(updatedTasks);
       }
 

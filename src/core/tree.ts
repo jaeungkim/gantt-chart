@@ -86,18 +86,16 @@ export function collectSubtreeIds(
 
 export function getVisibleTasks<T extends TaskNode>(
   tasks: T[],
-  collapsedIds: Iterable<string>,
-  tree: TaskTree = buildTaskTree(tasks)
+  collapsed: ReadonlySet<string>
 ): T[] {
-  const collapsed =
-    collapsedIds instanceof Set ? collapsedIds : new Set(collapsedIds);
   if (!collapsed.size) return tasks;
+  const { parentOf } = buildTaskTree(tasks);
 
   const hasCollapsedAncestor = (id: string): boolean => {
-    let cursor = tree.parentOf.get(id) ?? null;
+    let cursor = parentOf.get(id) ?? null;
     while (cursor) {
       if (collapsed.has(cursor)) return true;
-      cursor = tree.parentOf.get(cursor) ?? null;
+      cursor = parentOf.get(cursor) ?? null;
     }
     return false;
   };

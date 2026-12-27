@@ -75,7 +75,7 @@ function mount() {
     }
   );
   const store = createGanttStore("month");
-  store.getState().setRawTasks(TASKS);
+  store.setState({ rawTasks: TASKS });
   const box = {
     scrollTop: 0,
     scrollLeft: 0,
@@ -142,7 +142,7 @@ describe("useGanttTimelineSync re-syncs the virtual window", () => {
       endDate: "2025-01-10",
     };
 
-    store.getState().setRawTasks([early, ...TASKS]);
+    store.setState({ rawTasks: [early, ...TASKS] });
     await rendered();
 
     expect(box.scrollLeft).toBeGreaterThan(900 + CLIENT_W);

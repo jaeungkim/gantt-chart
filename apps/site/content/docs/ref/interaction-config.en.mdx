@@ -57,7 +57,7 @@ chart does.
 ```ts title="src/shared/task.ts"
 export function resolveTaskInteraction(
   task: Task & { isSummary?: boolean },
-  config: GanttInteractionConfig = NO_INTERACTION_CONFIG
+  config: GanttInteractionConfig = {}
 ): ResolvedTaskInteraction {
   const resolve = (
     taskFlag: boolean | undefined,
@@ -193,7 +193,7 @@ exported.
 
 ```ts title="src/shared/task.ts"
 export function canCreateTasks(
-  config: GanttInteractionConfig = NO_INTERACTION_CONFIG
+  config: GanttInteractionConfig = {}
 ): boolean {
   return config.allowTaskCreate ?? !config.readOnly;
 }
@@ -238,9 +238,8 @@ would be discarded on the next render or would freeze a derived value.
 
 The package root exports `GanttInteractionConfig` as a type only.
 
-`resolveTaskInteraction`, `canCreateTasks`, `ResolvedTaskInteraction` and `NO_INTERACTION_CONFIG`
-are not exported. They are named on this page only to describe the chart's behaviour. Do not import
-them.
+`resolveTaskInteraction`, `canCreateTasks` and `ResolvedTaskInteraction` are not exported. They are named on
+this page only to describe the chart's behaviour. Do not import them.
 
 The gestures these flags govern are described in [Editing tasks](../editing) and
 [Dependencies](../dependencies). The panel fields they gate are described in

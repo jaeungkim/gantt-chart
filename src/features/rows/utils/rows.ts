@@ -13,19 +13,17 @@ export interface GanttRow {
 
 export function packLanes(tasks: TaskTransformed[]): TaskTransformed[][] {
   const ordered = tasks
-    .map((task, index) => ({ task, index }))
-    .sort((a, b) => {
-      const diff =
-        dayjs(a.task.startDate).valueOf() - dayjs(b.task.startDate).valueOf();
-      return diff !== 0 ? diff : a.index - b.index;
-    });
+    .map((task) => ({
+      task,
+      start: dayjs(task.startDate).valueOf(),
+      end: dayjs(task.endDate).valueOf(),
+    }))
+    .sort((a, b) => a.start - b.start);
 
   const rows: TaskTransformed[][] = [];
   const rowEnds: number[] = [];
 
-  for (const { task } of ordered) {
-    const start = dayjs(task.startDate).valueOf();
-    const end = dayjs(task.endDate).valueOf();
+  for (const { task, start, end } of ordered) {
     const slot = rowEnds.findIndex((rowEnd) => rowEnd <= start);
 
     if (slot === -1) {

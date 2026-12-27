@@ -44,12 +44,12 @@ shows. This page describes the shape of one row:
 ```ts
 export interface GanttScaleConfig {
   labelUnit: GanttLabelUnit;
-  tickUnit: 'minute' | 'hour' | 'day' | 'week' | 'month';
+  tickUnit: 'hour' | 'day' | 'month';
   unitPerTick: number;
   /** Boundary the first cell snaps to, when a cell holds more than one tickUnit */
   tickAlign?: GanttLabelUnit;
 
-  dragStepUnit: 'minute' | 'hour' | 'day' | 'week';
+  dragStepUnit: 'hour' | 'day';
   dragStepAmount: number;
 
   basePxPerDragStep: number;
@@ -61,13 +61,7 @@ export interface GanttScaleConfig {
 
 ```ts
 /** Unit the top header row groups by ('quarter' has no dayjs equivalent - see core/dates) */
-export type GanttLabelUnit =
-  | 'hour'
-  | 'day'
-  | 'week'
-  | 'month'
-  | 'quarter'
-  | 'year';
+export type GanttLabelUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
 ```
 
 `GanttScaleConfig`, `GanttLabelUnit` and the `GANTT_SCALE_CONFIG` object itself are module-internal

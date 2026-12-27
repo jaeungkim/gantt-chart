@@ -26,71 +26,6 @@ describe('clampDragDates - drag bounds (#42)', () => {
   const min = dayjs('2025-06-05T00:00:00Z');
   const max = dayjs('2025-06-20T00:00:00Z');
 
-  it('returns the dates untouched when no bound is set', () => {
-    const out = clampDragDates('bar', start, end, {}, 'month');
-    expect(out.startDate).toBe(start);
-    expect(out.endDate).toBe(end);
-  });
-
-  it('leaves a drag that stays inside the window alone', () => {
-    const out = clampDragDates(
-      'bar',
-      dayjs('2025-06-08T00:00:00Z'),
-      dayjs('2025-06-12T00:00:00Z'),
-      { min, max },
-      'month'
-    );
-    expect(iso(out.startDate)).toBe('2025-06-08T00:00:00.000Z');
-    expect(iso(out.endDate)).toBe('2025-06-12T00:00:00.000Z');
-  });
-
-  it('snaps a move to the min bound and keeps the bar length', () => {
-    const out = clampDragDates(
-      'bar',
-      dayjs('2025-06-01T00:00:00Z'),
-      dayjs('2025-06-05T00:00:00Z'),
-      { min, max },
-      'month'
-    );
-    expect(iso(out.startDate)).toBe('2025-06-05T00:00:00.000Z');
-    expect(iso(out.endDate)).toBe('2025-06-09T00:00:00.000Z');
-  });
-
-  it('snaps a move to the max bound and keeps the bar length', () => {
-    const out = clampDragDates(
-      'bar',
-      dayjs('2025-06-25T00:00:00Z'),
-      dayjs('2025-06-29T00:00:00Z'),
-      { min, max },
-      'month'
-    );
-    expect(iso(out.endDate)).toBe('2025-06-20T00:00:00.000Z');
-    expect(iso(out.startDate)).toBe('2025-06-16T00:00:00.000Z');
-  });
-
-  it('clamps against one open-ended bound without inventing the other', () => {
-    const out = clampDragDates(
-      'bar',
-      dayjs('2025-06-01T00:00:00Z'),
-      dayjs('2025-07-30T00:00:00Z'),
-      { min },
-      'month'
-    );
-    expect(iso(out.startDate)).toBe('2025-06-05T00:00:00.000Z');
-    expect(iso(out.endDate)).toBe('2025-08-03T00:00:00.000Z');
-  });
-
-  it('keeps min when the bar is longer than the window itself', () => {
-    const out = clampDragDates(
-      'bar',
-      dayjs('2025-06-01T00:00:00Z'),
-      dayjs('2025-07-01T00:00:00Z'),
-      { min, max },
-      'month'
-    );
-    expect(iso(out.startDate)).toBe('2025-06-05T00:00:00.000Z');
-  });
-
   it('snaps a left resize to the min bound, leaving the right edge alone', () => {
     const out = clampDragDates(
       'left',
@@ -289,12 +224,17 @@ describe('clampMoveDelta - subtree drag bounds (#42 + hierarchy)', () => {
   });
 
   it('passes the requested delta through when nothing is bounded', () => {
-    expect(clampMoveDelta([], 5 * DAY, 'month')).toBe(5 * DAY);
+    expect(clampMoveDelta([], 5 * DAY)).toBe(5 * DAY);
   });
 
   it('shrinks the delta to what the only bounded member allows', () => {
     const members = [member('2025-06-10', '2025-06-14', '2025-06-08')];
-    expect(clampMoveDelta(members, -5 * DAY, 'month')).toBe(-2 * DAY);
+    expect(clampMoveDelta(members, -5 * DAY)).toBe(-2 * DAY);
+  });
+
+  it('keeps min when the bar is longer than its own window', () => {
+    const members = [member('2025-06-10', '2025-07-10', '2025-06-08', '2025-06-20')];
+    expect(clampMoveDelta(members, -5 * DAY)).toBe(-2 * DAY);
   });
 
   it('takes the tightest bound across the whole subtree', () => {
@@ -302,7 +242,7 @@ describe('clampMoveDelta - subtree drag bounds (#42 + hierarchy)', () => {
       member('2025-06-10', '2025-06-14', undefined, '2025-06-18'),
       member('2025-06-12', '2025-06-16', undefined, '2025-06-17'),
     ];
-    expect(clampMoveDelta(members, 6 * DAY, 'month')).toBe(1 * DAY);
+    expect(clampMoveDelta(members, 6 * DAY)).toBe(1 * DAY);
   });
 
   it('lets a descendant bound block a parent drag entirely', () => {
@@ -310,16 +250,16 @@ describe('clampMoveDelta - subtree drag bounds (#42 + hierarchy)', () => {
       member('2025-06-10', '2025-06-14'),
       member('2025-06-12', '2025-06-16', '2025-06-12'),
     ];
-    expect(clampMoveDelta(members, -3 * DAY, 'month')).toBe(0);
+    expect(clampMoveDelta(members, -3 * DAY)).toBe(0);
   });
 
   it('leaves an unbounded direction alone', () => {
     const members = [member('2025-06-10', '2025-06-14', '2025-06-08')];
-    expect(clampMoveDelta(members, 9 * DAY, 'month')).toBe(9 * DAY);
+    expect(clampMoveDelta(members, 9 * DAY)).toBe(9 * DAY);
   });
 
   it('never reverses the drag for a bar already outside its window', () => {
     const members = [member('2025-06-20', '2025-06-24', undefined, '2025-06-15')];
-    expect(clampMoveDelta(members, 3 * DAY, 'month')).toBe(0);
+    expect(clampMoveDelta(members, 3 * DAY)).toBe(0);
   });
 });

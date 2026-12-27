@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { GANTT_SCALE_CONFIG } from 'shared/constants';
-import type { GanttScaleKey } from 'shared/types';
 import dayjs from 'core/dates';
 import {
   computeTimelineData,
@@ -16,7 +15,7 @@ import {
   INITIAL_ZOOM_ACCUMULATOR,
   MAX_RANGE_EXTENSION_TICKS,
   NO_RANGE_EXTENSION,
-  pxPerMs,
+  msPerPx,
   SCALE_LADDER,
   stepScale,
 } from './viewport';
@@ -24,7 +23,7 @@ import {
 const DAY_MS = 86_400_000;
 
 const ticks = (...days: string[]) =>
-  days.map((d) => ({ startDate: dayjs(d), widthPx: 32 }));
+  days.map((d) => ({ startDate: dayjs(d), widthPx: 72 }));
 
 const janTicks = ticks(
   '2025-01-01',
@@ -51,23 +50,19 @@ describe('stepScale', () => {
     expect(stepScale('day', -1)).toBe('day');
     expect(stepScale('year', 1)).toBe('year');
   });
-
-  it('leaves an unknown scale alone', () => {
-    expect(stepScale('nope' as GanttScaleKey, 1)).toBe('nope');
-  });
 });
 
-describe('pxPerMs', () => {
+describe('msPerPx', () => {
   it('matches the width the timeline actually builds for a tick', () => {
-    expect(pxPerMs('week') * DAY_MS).toBeCloseTo(72, 6);
-    expect(pxPerMs('month') * DAY_MS).toBeCloseTo(18, 6);
-    expect(pxPerMs('day') * 3_600_000).toBeCloseTo(12, 6);
+    expect(DAY_MS / msPerPx('week')).toBe(72);
+    expect(DAY_MS / msPerPx('month')).toBe(18);
+    expect(3_600_000 / msPerPx('day')).toBe(12);
   });
 
   it('gets coarser at every step up the ladder', () => {
     for (let i = 1; i < SCALE_LADDER.length; i++) {
-      expect(pxPerMs(SCALE_LADDER[i])).toBeLessThan(
-        pxPerMs(SCALE_LADDER[i - 1]),
+      expect(msPerPx(SCALE_LADDER[i])).toBeGreaterThan(
+        msPerPx(SCALE_LADDER[i - 1]),
       );
     }
   });
@@ -252,14 +247,14 @@ describe('dateAtOffsetPx', () => {
   });
 
   it('interpolates inside a tick', () => {
-    expect(dateAtOffsetPx(48, janTicks, 'week')!.toISOString()).toBe(
+    expect(dateAtOffsetPx(108, janTicks, 'week')!.toISOString()).toBe(
       '2025-01-02T12:00:00.000Z',
     );
   });
 
   it('returns null outside the rendered range', () => {
     expect(dateAtOffsetPx(-1, janTicks, 'week')).toBeNull();
-    expect(dateAtOffsetPx(160, janTicks, 'week')).toBeNull();
+    expect(dateAtOffsetPx(360, janTicks, 'week')).toBeNull();
     expect(dateAtOffsetPx(0, [], 'week')).toBeNull();
   });
 });

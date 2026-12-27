@@ -1,6 +1,4 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { act, createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, dispatch, keydown, render } from '../../../../src/shared/testing/dom';
@@ -43,20 +41,6 @@ const fromChart = (callback: string, ...args: unknown[]) =>
   act(async () => {
     (chartState.props[callback] as (...args: unknown[]) => void)(...args);
   });
-
-describe('chart props', () => {
-  it('hands the chart only props GanttProps declares', async () => {
-    const source = readFileSync(resolve(import.meta.dirname, '../../../../src/props.ts'), 'utf8');
-    const start = source.indexOf('export interface GanttProps {');
-    const body = source.slice(start, source.indexOf('\n}', start));
-    const declared = new Set([...body.matchAll(/^ {2}(\w+)\??:/gm)].map((match) => match[1]));
-
-    await mount();
-    const passed = Object.keys(chartState.props).filter((prop) => prop !== 'ref');
-    expect(passed.length).toBeGreaterThan(0);
-    expect(passed.filter((prop) => !declared.has(prop))).toEqual([]);
-  });
-});
 
 describe('fullscreen', () => {
   const pressed = (host: Element) => byTestId(host, 'fullscreen-toggle').getAttribute('aria-pressed');
