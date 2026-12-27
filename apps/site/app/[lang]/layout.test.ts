@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('fumadocs-ui/provider/next', () => ({ RootProvider: () => null }));
+vi.mock('@/components/provider', () => ({ Provider: () => null }));
 vi.mock('@vercel/analytics/next', () => ({ Analytics: () => null }));
 
 import LangLayout from './layout';
