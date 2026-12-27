@@ -1,4 +1,4 @@
-import { GANTT_SCALE_CONFIG } from "shared/constants";
+import { pxPerMs } from "features/timeline/utils/viewport";
 import { Dayjs } from "dayjs";
 import { GanttBottomRowCell, GanttScaleKey } from "shared/types";
 import { Task, TaskTransformed } from "shared/task";
@@ -16,52 +16,18 @@ export function calculateDateOffsets(
     return { barMarginLeftAmount: 0, barWidthSize: 0 };
   }
 
-  const { tickUnit, unitPerTick } = GANTT_SCALE_CONFIG[scaleKey];
+  const rate = pxPerMs(scaleKey);
+  const origin = timelineTicks[0].startDate.valueOf();
+  const total = timelineTicks.reduce((sum, tick) => sum + tick.widthPx, 0);
+  const toPx = (date: Dayjs, fallback: number) =>
+    date.isValid()
+      ? Math.min(total, Math.max(0, (date.valueOf() - origin) * rate))
+      : fallback;
 
-  let leftMargin = 0;
-  let barWidth = 0;
-  let hasStarted = false;
-
-  const startTime = startDate.valueOf();
-  const endTime = endDate.valueOf();
-
-  for (const tick of timelineTicks) {
-    const tickStart = tick.startDate;
-    const tickEnd = tickStart.add(unitPerTick, tickUnit);
-    const tickWidth = tick.widthPx;
-
-    const tickStartTime = tickStart.valueOf();
-    const tickEndTime = tickEnd.valueOf();
-
-    if (tickEndTime <= startTime) {
-      leftMargin += tickWidth;
-      continue;
-    }
-
-    if (tickStartTime >= endTime) {
-      break;
-    }
-
-    const overlapStart = startTime > tickStartTime ? startDate : tickStart;
-    const overlapEnd = endTime < tickEndTime ? endDate : tickEnd;
-
-    const tickDuration = tickEndTime - tickStartTime;
-    const overlapDuration = overlapEnd.valueOf() - overlapStart.valueOf();
-    const overlapRatio = overlapDuration / tickDuration;
-
-    if (!hasStarted && overlapStart.valueOf() > tickStartTime) {
-      const beforeStartRatio =
-        (overlapStart.valueOf() - tickStartTime) / tickDuration;
-      leftMargin += beforeStartRatio * tickWidth;
-    }
-
-    barWidth += overlapRatio * tickWidth;
-    hasStarted = true;
-  }
-
+  const left = toPx(startDate, 0);
   return {
-    barMarginLeftAmount: leftMargin,
-    barWidthSize: Math.max(barWidth, 1),
+    barMarginLeftAmount: left,
+    barWidthSize: Math.max(toPx(endDate, total) - left, 1),
   };
 }
 

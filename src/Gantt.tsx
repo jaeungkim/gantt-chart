@@ -71,7 +71,7 @@ const DEFAULT_WIDTH = "100%";
 const EMPTY_TASKS: Task[] = [];
 
 /** Gantt chart component. Creates a store per instance, so two charts on one page cannot share state. */
-const Gantt = forwardRef<GanttHandle, GanttProps>(function Gantt(props, ref) {
+const Gantt = /* @__PURE__ */ forwardRef<GanttHandle, GanttProps>(function Gantt(props, ref) {
   const [store] = useState(() => createGanttStore(props.defaultScale));
 
   return (
