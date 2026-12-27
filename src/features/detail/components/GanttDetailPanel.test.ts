@@ -93,6 +93,7 @@ function skipKeydownListenersRemovedMidDispatch() {
 describe("Escape in a field", () => {
   it("in a text, date or range field leaves the panel open, with React's root on the document", async () => {
     const onDetailChange = vi.fn();
+    const page = document.documentElement;
     const root = createRoot(document as unknown as Element);
     try {
       await act(async () => root.render(createElement(Gantt, chartProps({ onDetailChange }))));
@@ -109,6 +110,8 @@ describe("Escape in a field", () => {
       expect(onDetailChange.mock.calls.map(([task]) => task?.id ?? null)).toEqual(["build"]);
     } finally {
       await act(async () => root.unmount());
+      // React 18 empties a document it is mounted on.
+      document.replaceChildren(page);
     }
   });
 });

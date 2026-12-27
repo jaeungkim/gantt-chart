@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { createElement, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
@@ -58,8 +59,6 @@ function Chart({
   return null;
 }
 
-(globalThis as { window?: unknown }).window ??= globalThis;
-
 let root: Root | null = null;
 afterEach(() => {
   root?.unmount();
@@ -75,25 +74,6 @@ function mount() {
       disconnect() {}
     }
   );
-  const doc: Record<string, unknown> = {
-    nodeType: 9,
-    activeElement: null,
-    addEventListener() {},
-    removeEventListener() {},
-  };
-  doc.defaultView = {
-    document: doc,
-    HTMLIFrameElement: class {},
-    getSelection: () => null,
-  };
-  const container = {
-    nodeType: 1,
-    tagName: "DIV",
-    ownerDocument: doc,
-    addEventListener() {},
-    removeEventListener() {},
-  };
-
   const store = createGanttStore("month");
   store.getState().setRawTasks(TASKS);
   const box = {
@@ -106,7 +86,7 @@ function mount() {
   };
   const chart = {} as { virtual: GanttVirtualization; zoomTo: Zoom };
 
-  root = createRoot(container as unknown as Element);
+  root = createRoot(document.createElement("div"));
   flushSync(() =>
     root!.render(
       createElement(
