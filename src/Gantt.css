@@ -86,6 +86,12 @@
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
+
+  /* Their size sets how far the chart scrolls, and a scroll can follow in the same frame. */
+  .gantt-timeline,
+  .gantt-content {
+    transition: none !important;
+  }
 }
 
 .gantt-layout {
