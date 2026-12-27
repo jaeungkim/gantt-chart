@@ -23,6 +23,7 @@ import {
   clampDragDates,
   clampMoveDelta,
   collectMoveMembers,
+  originShiftPx,
   pxBetweenDates,
   shiftByDragSteps,
   timelineRange,
@@ -136,10 +137,9 @@ export function useGanttBarDrag(
     draggingRef.current = true;
     const taskStart = dayjs(task.startDate);
     const taskEnd = dayjs(task.endDate);
-    const drawn = timelineRange(
-      storeApi.getState().bottomRowCells,
-      selectedScale
-    );
+    const initialCells = storeApi.getState().bottomRowCells;
+    const initialScrollLeft = scrollEl?.scrollLeft ?? 0;
+    const drawn = timelineRange(initialCells, selectedScale);
     const initialStartDate =
       drawn &&
       (!taskStart.isValid() || (mode === "left" && !taskStart.isAfter(drawn.start)))
@@ -165,8 +165,14 @@ export function useGanttBarDrag(
       pointerType === "mouse" ? null : suppressTouchScroll();
 
     const applyMove = () => {
-      const deltaX = lastClientX - initialClientX + autoScrollPx;
-      const rawSteps = Math.round(deltaX / basePxPerDragStep);
+      const pointerPx = lastClientX - initialClientX;
+      if (!movedRef.current && Math.abs(pointerPx) < basePxPerDragStep / 2) return;
+
+      const scrolledPx =
+        (scrollEl?.scrollLeft ?? 0) -
+        initialScrollLeft -
+        originShiftPx(initialCells, storeApi.getState().bottomRowCells, selectedScale);
+      const rawSteps = Math.round((pointerPx + scrolledPx) / basePxPerDragStep);
 
       const maxShrinkSteps = Math.max(
         0,
@@ -195,12 +201,13 @@ export function useGanttBarDrag(
         const anchor =
           mode === "right" ? newEndDate.subtract(1, "millisecond") : newStartDate;
         const snapped = dayjs(calendar.snapForward(anchor.toDate()));
-        const snapDays = snapped.diff(anchor, "day");
 
-        if (mode !== "left") newEndDate = newEndDate.add(snapDays, "day");
+        if (mode !== "left") newEndDate = newEndDate.add(snapped.diff(anchor), "millisecond");
         if (mode === "bar" || (mode === "left" && snapped.isBefore(newEndDate))) {
           newStartDate = snapped;
         }
+        if (steps < 0 && newStartDate.isAfter(initialStartDate)) newStartDate = initialStartDate;
+        if (steps < 0 && newEndDate.isAfter(initialEndDate)) newEndDate = initialEndDate;
       }
 
       if (mode === "bar") {
@@ -286,12 +293,13 @@ export function useGanttBarDrag(
       if (moveEvent.pointerId !== pointerId) return;
 
       lastClientX = moveEvent.clientX;
-      updateAutoScroll(moveEvent.clientX);
       applyMove();
+      if (movedRef.current) updateAutoScroll(moveEvent.clientX);
     };
 
     const detachListeners = () => {
       stopAutoScroll();
+      scrollEl?.removeEventListener("scroll", applyMove);
       document.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("pointerup", handlePointerUp);
       document.removeEventListener("pointercancel", handlePointerCancel);
@@ -328,7 +336,9 @@ export function useGanttBarDrag(
 
       detachListeners();
 
-      if (dragSteps === 0) {
+      const unchanged =
+        newStartDate.isSame(initialStartDate) && newEndDate.isSame(initialEndDate);
+      if (dragSteps === 0 || unchanged) {
         endDrag();
         return;
       }
@@ -372,6 +382,7 @@ export function useGanttBarDrag(
     };
 
     cleanupRef.current = cancelDrag;
+    scrollEl?.addEventListener("scroll", applyMove, { passive: true });
     document.addEventListener("pointermove", handlePointerMove);
     document.addEventListener("pointerup", handlePointerUp);
     document.addEventListener("pointercancel", handlePointerCancel);
