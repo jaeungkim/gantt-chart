@@ -346,21 +346,27 @@ describe("an uncommitted draft", () => {
     expect(onTasksChange.mock.lastCall![0][0].name).toBe("Alpha");
   });
 
-  it("stays in a date field of a task without dates when the chart renders", async () => {
+  it("keeps a half-typed date on a task without dates until the field is left or Escape", async () => {
+    const onDetailChange = vi.fn();
+    const undated = [{ ...tasks[0], startDate: "", endDate: "" }];
     const element = () =>
-      createElement(
-        Gantt,
-        chartProps({ tasks: [{ ...tasks[0], startDate: "", endDate: "" }], detailTaskId: "build" })
-      );
+      createElement(Gantt, chartProps({ tasks: undated, detailTaskId: "build", onDetailChange }));
     const { host, rerender } = await render(element());
     const start = host.querySelector<HTMLInputElement>('aside input[type="date"]')!;
-    // A half-typed date reads as "", and any write to the field clears it.
+    // The browser reports a half-typed date as "" with badInput, and any write to the field clears it.
+    Object.defineProperty(start, "validity", { value: { badInput: true } });
     const write = vi.spyOn(start, "value", "set");
 
     await rerender(element());
-
     expect(start.value).toBe("");
     expect(write).not.toHaveBeenCalled();
+
+    await dispatch(start, new FocusEvent("focusout", { bubbles: true }));
+    expect(write.mock.calls).toEqual([[""]]);
+
+    await keydown("Escape", start);
+    expect(write.mock.calls).toEqual([[""], [""]]);
+    expect(onDetailChange).not.toHaveBeenCalled();
   });
 
   it("is not written to the task the panel switches to", async () => {

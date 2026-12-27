@@ -151,21 +151,24 @@ describe("releasing a link drag", () => {
     expect(link.onDependencyCreate.mock.lastCall![0]).toMatchObject({ successorId: "t7" });
   });
 
-  it("scrolls toward an edge only when the pull goes there", () => {
-    const link = mountLink(380, 860);
+  it.each([
+    ["the left edge", 380, 860, -10, 0],
+    ["the bottom edge", 13.5 * geometry.rowHeight - 500, 600, 0, 10],
+  ])("scrolls toward %s only when the pull goes there", (_, top, left, dx, dy) => {
+    const link = mountLink(top, left);
     let runFrame = () => {};
     vi.stubGlobal("requestAnimationFrame", (callback: () => void) => {
       runFrame = callback;
       return 1;
     });
     const { x, y } = link.over(13);
-    const scrolledAfterPull = (px: number) => {
-      link.drag({ x: x + px, y }, () => runFrame());
-      return link.scrollEl.scrollLeft - 860;
+    const scrolledAfterPull = (px: number, py: number) => {
+      link.drag({ x: x + px, y: y + py }, () => runFrame());
+      return [Math.sign(link.scrollEl.scrollLeft - left), Math.sign(link.scrollEl.scrollTop - top)];
     };
 
-    expect(scrolledAfterPull(10)).toBe(0);
-    expect(scrolledAfterPull(-10)).toBeLessThan(0);
+    expect(scrolledAfterPull(-dx, -dy)).toEqual([0, 0]);
+    expect(scrolledAfterPull(dx, dy)).toEqual([Math.sign(dx), Math.sign(dy)]);
   });
 
   type Link = ReturnType<typeof mountLink>;

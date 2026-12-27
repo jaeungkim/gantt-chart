@@ -67,8 +67,13 @@ function useDraft<T>(value: T) {
 function DetailInput({ value, commit, ...rest }: DetailInputProps) {
   const [draft, setDraft] = useDraft(value);
 
-  const submit = () => {
+  const revert = (input: HTMLInputElement) => {
+    // An incomplete date reads as "", so without this it would stay in a field that has no date yet.
+    if (input.validity.badInput) input.value = "";
     setDraft(value);
+  };
+  const submit = (input: HTMLInputElement) => {
+    revert(input);
     if (draft !== value) commit(draft);
   };
 
@@ -77,20 +82,21 @@ function DetailInput({ value, commit, ...rest }: DetailInputProps) {
       {...rest}
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
-      onBlur={submit}
+      onBlur={(event) => submit(event.currentTarget)}
       onKeyDown={(event) => {
         const composing = event.nativeEvent.isComposing || event.keyCode === 229;
         // With nothing to revert, a new press goes on to close the panel. A held key repeats and must not.
-        const cancels = event.key === "Escape" && (composing || event.repeat || draft !== value);
+        const edited = draft !== value || event.currentTarget.validity.badInput;
+        const cancels = event.key === "Escape" && (composing || event.repeat || edited);
         if (cancels) event.stopPropagation();
         if (composing) return;
         if (event.key === "Enter") {
           event.preventDefault();
-          submit();
+          submit(event.currentTarget);
         }
         if (cancels) {
           event.preventDefault();
-          setDraft(value);
+          revert(event.currentTarget);
         }
       }}
     />
