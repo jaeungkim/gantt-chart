@@ -77,6 +77,9 @@ export function ProjectChart() {
 The left pane shows the task names. Each bar shows a task's dates, and the arrow connects Design
 to Build. `showTaskList` enables that pane; `height` gives the chart room to render.
 
+A bar stops where its `endDate` begins, so Design covers March 2 to 5. See
+[Task data](task-data#choose-dates-deliberately).
+
 The example includes all six required task fields. `parentId: null` makes each task a top-level
 task, and `sequence` sets their order. See [Task data](task-data) when mapping your own data.
 

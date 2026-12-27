@@ -222,7 +222,7 @@ export function buildDependencies(
 
     for (const dep of successor.dependencies ?? []) {
       const predecessor = taskById.get(dep.targetId);
-      if (!predecessor) continue;
+      if (!predecessor?.barWidth || !successor.barWidth) continue;
 
       const arrow = arrowGeometry(
         predecessor,

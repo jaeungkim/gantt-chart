@@ -85,7 +85,7 @@ With `allowTaskCreate` omitted, creation follows `readOnly`. `Task` has no `allo
 ## Before you integrate
 
 - `onTaskCreate` is what enables creation. `allowTaskCreate` on its own renders no button and arms no gesture.
-- `visibleStart` and `visibleEnd` give an empty chart a timeline. With no tasks and no pinned window there are no ticks to snap a range to, so no entry point produces a draft.
+- An empty chart shows the ticks around today, so all three entry points can create the first task.
 - The drawing gesture needs a pointer. No key is bound to creation.
 - Deletion is not built in. No gesture or key removes a task, so remove it from your own `tasks` state.
 

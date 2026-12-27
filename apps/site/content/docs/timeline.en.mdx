@@ -63,12 +63,16 @@ boundary, so `month` week columns open on a Sunday.
 
 The last cell can finish past the padded end. See [Task list and hierarchy](task-list).
 
+The chart opens with the earliest task near the left edge, or at `visibleStart` when that is set.
+`initialScrollTo` opens it at today or a date instead. With no tasks, the chart shows the ticks
+around today.
+
 `onRangeChange` reports the range as two native `Date` values, `start` and `end`. `end` is exclusive, the last cell's start
 plus one tick, so an inclusive query counts the last tick twice.
 
 It fires on the first render with cells, then whenever those dates change, which a scale change
-almost always causes. The handler is read through a ref, so replacing it does not re-fire it; a late
-one sees only the next change.
+almost always causes. While there are no tasks, it reports the range around today. The handler is
+read through a ref, so replacing it does not re-fire it; a late one sees only the next change.
 
 Do not load tasks from it while the range is fitted. A task past the current ends widens the range,
 which reports again and loads more. Pin both ends first.
@@ -87,8 +91,7 @@ it.
 Pin both and task dates stop affecting the layout. A task outside the window keeps its row, its bar
 clamped to the nearest edge at the minimum width.
 
-Pin one end and the other auto-fits with its padding. With no tasks and one end pinned, the chart
-renders an empty element and throws nothing.
+Pin one end and the other auto-fits with its padding.
 
 A bar that runs past a pinned edge is drawn clipped at the timeline's edge. Its clipped end can only
 be dragged inward; dragging it outward does nothing.

@@ -206,7 +206,6 @@ describe('computeTimelineData', () => {
     );
     expect(bottomCells).toHaveLength(12);
     expect(transformedTasks[0]).toMatchObject({ barLeft: 360, barWidth: 144 });
-    expect(computeTimelineData([], 'week')).toEqual({ bottomCells: [], transformedTasks: [] });
   });
 
   it('builds 72px quarter-day cells at day scale', () => {

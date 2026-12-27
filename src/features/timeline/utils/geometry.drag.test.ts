@@ -205,10 +205,10 @@ describe('computeTimelineData - fixed visible range (#42)', () => {
     expect(out.transformedTasks).toEqual([]);
   });
 
-  it('still renders nothing with no tasks and only one end pinned', () => {
-    expect(
-      computeTimelineData([], 'month', { start: dayjs('2025-01-01') }).bottomCells
-    ).toEqual([]);
+  it('runs to today when there are no tasks and only the start is pinned', () => {
+    const { bottomCells } = computeTimelineData([], 'week', { start: dayjs('2025-01-01') });
+    expect(iso(bottomCells[0].startDate)).toBe('2025-01-01T00:00:00.000Z');
+    expect(bottomCells[bottomCells.length - 1].startDate.valueOf()).toBeGreaterThan(Date.now());
   });
 });
 

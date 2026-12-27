@@ -77,7 +77,8 @@ export default function GanttBarsLayer({
     if (!row) return [];
 
     return row.tasks.map((task, i) =>
-      draggedIds.includes(task.id) || isBarVisible(task.barLeft, task.barWidth)
+      task.barWidth > 0 &&
+      (draggedIds.includes(task.id) || isBarVisible(task.barLeft, task.barWidth))
         ? barWrap(task, virtualRow.start, virtualRow.size, crowdedAnchors(row.tasks, i))
         : null
     );

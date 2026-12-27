@@ -32,6 +32,7 @@ export const MAX_GRID_WIDTH = 800;
 export const TREE_INDENT = 16;
 export const DEFAULT_GRID_WIDTH = 220;
 export const TIMELINE_SHIFT_BUFFER = 5;
+export const OPENING_LEAD_PX = 48;
 export const MIN_LABEL_INSIDE_WIDTH = 56;
 export const EDGE_THRESHOLD = 8;
 export const TOUCH_EDGE_THRESHOLD = 44;

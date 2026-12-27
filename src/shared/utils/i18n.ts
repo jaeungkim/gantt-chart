@@ -172,6 +172,7 @@ function localeFormatters(
 }
 
 export function formatDuration(durationMs: number): string {
+  if (Number.isNaN(durationMs)) return "";
   const hours = Math.max(0, Math.round(durationMs / 3_600_000));
   return hours < 24 ? `${hours}h` : `${Math.round(hours / 24)}d`;
 }

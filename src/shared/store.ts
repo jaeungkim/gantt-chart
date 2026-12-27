@@ -69,9 +69,12 @@ export function snapshotTasks(tasks: Task[]): string | symbol {
   }
 }
 
-export function createGanttStore(initialScale: GanttScaleKey = "month") {
+export function createGanttStore(
+  initialScale: GanttScaleKey = "month",
+  rawTasks: Task[] = []
+) {
   return createStore<GanttState>()((set, get) => ({
-    rawTasks: [],
+    rawTasks,
     transformedTasks: [],
     rowTasks: [],
     bottomRowCells: [],

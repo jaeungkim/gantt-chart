@@ -105,9 +105,9 @@ export function resolveTaskColors(color: string | undefined): TaskColorVars {
 
 /** A `Task` plus the layout the chart computed, as the click, select and detail callbacks receive it; output only, so edit `tasks` instead. See https://gantt.jaeungkim.com/docs/ref/task */
 export interface TaskTransformed extends Task {
-  /** Bar's left edge in px from the timeline's start; `0` while the timeline has no cells. */
+  /** Bar's left edge in px from the timeline's start; `0` while the timeline has no cells or the task has no dates. */
   barLeft: number;
-  /** Bar width in px, at least `1`; `0` while the timeline has no cells. */
+  /** Bar width in px, at least `1`; `0` while the timeline has no cells or the task has no dates. */
   barWidth: number;
   /** Nesting level, `0` at the root: from the `parentId` chain with `hierarchy` on, from the `sequence` path otherwise. */
   depth: number;

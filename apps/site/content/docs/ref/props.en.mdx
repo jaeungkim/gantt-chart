@@ -67,7 +67,7 @@ the prop drives stays off.
 |---|---|---|---|
 | `zoomOnWheel` | `boolean` | `false` | Ctrl/Cmd + wheel steps through the scales in order. See [The timeline](../timeline). |
 | `infiniteScroll` | `boolean` | `false` | Grows the rendered range when either end is approached. See [The timeline](../timeline). |
-| `initialScrollTo` | `"today" \| string` | `none` | Scrolls once, after the timeline first renders. See [Imperative API](../imperative-api). |
+| `initialScrollTo` | `"today" \| string` | `none` | Where the chart opens, and where it opens again when an empty chart gets its first tasks. Once set, changing it does not scroll the chart. Omitted, it opens at `visibleStart` or at its earliest task. See [Imperative API](../imperative-api). |
 | `autoScrollOnDrag` | `boolean` | `true` | A bar drag at a viewport edge scrolls the timeline. See [Editing tasks](../editing). |
 
 ## Editing permissions

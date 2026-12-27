@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GanttScaleKey } from 'shared/types';
 import dayjs, { quarterOfYear, startOfQuarter, startOfWeek } from 'core/dates';
-import { resolveFormatters, resolveLabelUnit } from './i18n';
+import { formatDuration, resolveFormatters, resolveLabelUnit } from './i18n';
 
 const afternoon = dayjs('2025-09-01T15:00');
 const SCALES: GanttScaleKey[] = ['day', 'week', 'month', 'quarter', 'year'];
@@ -222,4 +222,8 @@ describe('edge formatter', () => {
     const { edge, range } = resolveFormatters('month');
     expect(range(start, start)).toBe(edge(start));
   });
+});
+
+it('writes a length in hours, then days, and nothing for a missing date', () => {
+  expect([5 * 3_600_000, 3 * 86_400_000, NaN].map(formatDuration)).toEqual(['5h', '3d', '']);
 });

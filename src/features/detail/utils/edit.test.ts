@@ -74,6 +74,15 @@ describe('resolveFieldPatch', () => {
     expect(resolveFieldPatch(task(), 'endDate', 'not-a-date')).toBeNull();
   });
 
+  it('gives a task without dates one day from the date picked', () => {
+    const someday = task({ startDate: '', endDate: '' });
+    const day = { startDate: '2025-06-12T00:00:00.000Z', endDate: '2025-06-13T00:00:00.000Z' };
+    expect(resolveFieldPatch(someday, 'startDate', '2025-06-12')).toEqual(day);
+    expect(resolveFieldPatch(someday, 'endDate', '2025-06-13')).toEqual(day);
+    expect(resolveFieldPatch(someday, 'startDate', '2025-06-12', { maxDate: '2025-06-12T12:00:00Z' }))
+      .toEqual({ ...day, endDate: '2025-06-12T12:00:00.000Z' });
+  });
+
   it('reverts a start moved onto or past the end', () => {
     expect(resolveFieldPatch(task(), 'startDate', '2025-06-20')).toBeNull();
     expect(resolveFieldPatch(task(), 'endDate', '2025-06-01')).toBeNull();
