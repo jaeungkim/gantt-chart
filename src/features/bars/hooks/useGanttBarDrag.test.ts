@@ -344,3 +344,35 @@ describe("a bar unmounted mid-drag", () => {
     expect(remounted.style.transform).toBe(restingTransform);
   });
 });
+
+describe("resizing a bar shorter than one drag step", () => {
+  const short = task("short", "2026-03-01T00:00:00.000Z", "2026-03-06T00:00:00.000Z");
+
+  it.each([
+    ["quarter", "rightEdge", 0],
+    ["year", "rightEdge", -1],
+    ["year", "leftEdge", 0],
+  ] as const)("at %s scale, a press on the %s that travels %ipx commits nothing", async (defaultScale, edge, dx) => {
+    const gantt = await mountGantt([short], { defaultScale });
+    const el = gantt.bar("short");
+    const x = edges(el)[edge];
+
+    await pointer("pointerdown", el, x, 0);
+    await pointer("pointermove", document, x + dx, 0);
+    await pointer("pointerup", document, x + dx, 0);
+
+    expect(gantt.onTasksChange).not.toHaveBeenCalled();
+  });
+
+  it("stops at maxDate when the bound is less than one step away", async () => {
+    const gantt = await mountGantt([short], { defaultScale: "year", maxDate: "2026-03-10" });
+    const el = gantt.bar("short");
+    const { rightEdge } = edges(el);
+
+    await pointer("pointerdown", el, rightEdge, 0);
+    await pointer("pointermove", document, rightEdge + 60, 0);
+    await pointer("pointerup", document, rightEdge + 60, 0);
+
+    expect(gantt.committed("short").endDate).toBe("2026-03-10T00:00:00.000Z");
+  });
+});

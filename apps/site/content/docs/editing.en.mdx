@@ -37,7 +37,7 @@ A completed edit sends the full next array once, after the chart has applied it.
 | Change its end date | Drag the right edge |
 | Update completion | Drag the Progress slider in the [detail panel](detail-panel) |
 
-Date edits move in steps determined by the [timeline scale](timeline). They shift dates by whole steps rather than aligning them to midnight, so with a step of a day or more the time of day is kept. Resizing keeps at least one drag step of duration, so resizing a shorter task can make it longer.
+Date edits move in steps determined by the [timeline scale](timeline). They shift dates by whole steps rather than aligning them to midnight, so with a step of a day or more the time of day is kept. Resizing never shrinks a task below one drag step, so a task that is already shorter can only get longer.
 
 `Escape` does not cancel a move or resize; the edit commits when the pointer is released.
 
@@ -86,7 +86,7 @@ Use `minDate` and `maxDate` to limit moves and resizes:
 
 Each task can supply its own bounds. Moving a summary bar respects the tightest bound among its descendants. A task longer than its allowed window keeps its duration and can extend past `maxDate`.
 
-A [working calendar](working-calendar) can also snap dates to working days. Bounds apply after that snap, so a date held at a bound can fall on a non-working day. A drag released where it started skips both and commits nothing, even for a bar that sits outside its bounds or on a non-working day. A resize of a bar shorter than one drag step is the exception: it still lengthens the bar to at least one step. Drawn task drafts do not use these bounds.
+A [working calendar](working-calendar) can also snap dates to working days. Bounds apply after that snap, so a date held at a bound can fall on a non-working day. A bound also wins over the one-step minimum of a resize. A drag released where it started skips both and commits nothing, even for a bar that sits outside its bounds or on a non-working day. Drawn task drafts do not use these bounds.
 
 ## Use touch and larger timelines
 

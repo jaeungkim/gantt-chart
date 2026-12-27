@@ -152,6 +152,16 @@ describe('clampDragDates - bounds composed with the invert clamp (#42)', () => {
     expect(iso(out.endDate)).toBe('2025-07-12T00:00:00.000Z');
   });
 
+  it('lets a bound inside the last drag step win over the one-step minimum', () => {
+    const start = dayjs('2025-06-10T00:00:00Z');
+    const end = dayjs('2025-06-14T00:00:00Z');
+    const min = dayjs('2025-06-08T00:00:00Z');
+    const max = dayjs('2025-06-20T00:00:00Z');
+
+    expect(iso(clampDragDates('left', dayjs('2025-05-01T00:00:00Z'), end, { min }, 'year').startDate)).toBe(iso(min));
+    expect(iso(clampDragDates('right', start, dayjs('2025-08-01T00:00:00Z'), { max }, 'year').endDate)).toBe(iso(max));
+  });
+
   it('never inverts, even when the task already sits outside its own window', () => {
     const out = clampDragDates(
       'left',
@@ -241,6 +251,14 @@ describe('computeTimelineData - fixed visible range (#42)', () => {
     expect(iso(endPinned[endPinned.length - 1].startDate)).toBe(
       '2025-11-30T00:00:00.000Z'
     );
+  });
+
+  it('still draws from a pinned start past every task, and up to a pinned end before them', () => {
+    const startPinned = cells({ start: '2025-12-01' });
+    expect(iso(startPinned[0].startDate)).toBe('2025-12-01T00:00:00.000Z');
+
+    const endPinned = cells({ end: '2025-01-31' });
+    expect(iso(endPinned[endPinned.length - 1].startDate)).toBe('2025-01-30T00:00:00.000Z');
   });
 
   it('draws a fully pinned window even with no tasks at all', () => {
