@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 type BarKind = 'bar' | 'summary';
 
 interface Bar {
@@ -29,9 +27,10 @@ interface SketchSpec {
   notes: string[];
 }
 
-const BAR_STYLE: Record<BarKind, CSSProperties> = {
-  bar: { background: 'var(--gantt-bar-bg, #4f7cff)', height: 14, borderRadius: 4 },
-  summary: { background: 'var(--gantt-summary-bg, #64748b)', height: 10, borderRadius: 3 },
+// The light and dark values of --gantt-bar-bg and --gantt-summary-bg, which exist only inside a chart.
+const BAR_CLASS: Record<BarKind, string> = {
+  bar: 'h-3.5 rounded bg-[#c7c7cd] dark:bg-[#3a3a41]',
+  summary: 'h-2.5 rounded-[3px] bg-[#dcdce0] dark:bg-[#2a2a2f]',
 };
 
 function richText(text: string) {
@@ -159,17 +158,13 @@ function SketchRow({ row }: { row: Row }) {
                 position: 'absolute',
                 left: `${bar.from}%`,
                 width: `${bar.to - bar.from}%`,
-                ...BAR_STYLE[kind],
                 top: '50%',
                 transform: 'translateY(-50%)',
               }}
-              className="flex items-center overflow-hidden px-1.5"
+              className={`flex items-center overflow-hidden px-1.5 ${BAR_CLASS[kind]}`}
             >
               {bar.label ? (
-                <span
-                  className="truncate text-[0.625rem] leading-none"
-                  style={{ color: 'var(--gantt-bar-text, #fff)' }}
-                >
+                <span className="truncate text-[0.625rem] leading-none text-fd-foreground">
                   {bar.label}
                 </span>
               ) : null}
@@ -185,9 +180,8 @@ function SketchRow({ row }: { row: Row }) {
                 left: `${bars[i - 1].to}%`,
                 width: `${bar.from - bars[i - 1].to}%`,
                 top: '50%',
-                color: 'var(--gantt-arrow, #94a3b8)',
               }}
-              className="flex -translate-y-1/2 items-center"
+              className="flex -translate-y-1/2 items-center text-fd-muted-foreground"
             >
               <span className="h-px flex-1 bg-current" />
               <span className="-ml-px text-[0.5rem] leading-none">▶</span>
