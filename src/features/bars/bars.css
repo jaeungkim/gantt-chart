@@ -110,8 +110,10 @@
 }
 
 .gantt-task-bar.summary .gantt-progress-fill {
-  background: var(--gantt-progress-color, var(--gantt-foreground));
-  opacity: 0.25;
+  background: var(
+    --gantt-progress-color,
+    color-mix(in srgb, var(--gantt-foreground) 25%, transparent)
+  );
 }
 
 .gantt-task-bar.selected {

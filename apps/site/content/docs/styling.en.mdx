@@ -19,7 +19,9 @@ const tasks: Task[] = [
 
 The bar, its hover shade, its progress fill and its label all derive from that one value, so a colored bar takes no gray from the theme. The label comes out black or white, whichever the bar color can carry.
 
-On a pale bar the black label sits over the darker progress fill and loses contrast across the filled portion.
+With `progress` set, the finished part is the darker one. The chart picks the lightness of each part so the label reads clearly on both, and the unfinished part can be lighter than the color you pass. A semi-transparent color is judged without the background behind it, so its label or progress can be hard to see. Use an opaque color with `progress`.
+
+A task without `progress` keeps the exact color, unless it is a summary row that rolls progress up from its children. Set `progress` on every task or on none when you compare them.
 
 `color` wins over every theme token. The token is only the fallback, so setting `--gantt-bar-bg` chart-wide leaves a colored task alone.
 
@@ -83,7 +85,7 @@ A move or a resize shows no hover card either way. Its readout is the date the t
 ## Before you integrate
 
 - `color` is a value you supply. There is no palette and no legend, so map a status to a color before passing the tasks.
-- `color-mix` support is required for the two derived shades, and relative color syntax for the computed label. Fewer browsers support the second one. Without `color-mix`, a colored bar turns transparent on hover and draws no progress fill. Without relative color syntax, its label takes the chart's body text color, `--gantt-foreground`.
+- A colored bar needs a browser with `color-mix` for its hover shade, and relative color syntax for its label and progress. Fewer browsers support the second one. Without `color-mix`, the bar turns transparent on hover. Without relative color syntax, its label takes the chart's body text color, `--gantt-foreground`, and a bar with `progress` loses its background.
 - The task list renders the task name, plus the row's `sequence` when `showRowNumbers` is on. Put other fields in the [detail panel](detail-panel), and see [Task list and hierarchy](task-list).
 - `rowHeight` and `barHeight` resize rows and bars only. The 73px header, the text and the connector dots keep their size at any value.
 - Header cells hold text only, and markup cannot be placed in them. `renderDetail` is the chart's only render prop and is not a styling hook. Every other surface is styled through CSS.

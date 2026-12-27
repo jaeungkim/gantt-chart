@@ -250,7 +250,7 @@ export default function GanttDetailPanel({
             <ProgressField
               value={progress}
               editable={editable.progress}
-              colors={resolveTaskColors(task.color) as CSSProperties}
+              colors={resolveTaskColors(task.color, true) as CSSProperties}
               commit={(next) => commitField("progress", next)}
             />
           )}

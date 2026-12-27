@@ -172,7 +172,7 @@ export default function GanttBar({
     height,
     cursor: barCursor,
     "--gantt-bar-height": `${height}px`,
-    ...resolveTaskColors(currentTask.color),
+    ...resolveTaskColors(currentTask.color, progress !== null),
   } as CSSProperties;
 
   return (

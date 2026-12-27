@@ -65,7 +65,7 @@ export interface Task {
   sequence: string;
   /** 진행률 0-100 (%)이고 그 범위로 제한해요. 생략하면 진행률을 표시하지 않지만, 요약 행은 자식에서 롤업해요 */
   progress?: number;
-  /** 막대 색 (CSS 색상이면 무엇이든) - 진행률 채움과 hover 음영을 여기서 뽑아내요. 생략하면 `--gantt-*` 토큰이 결정해요 */
+  /** 막대 색 (CSS 색상이면 무엇이든) - hover 음영, 진행률 채움, 라벨 색을 여기서 뽑아내요. `progress`를 지정하면 남은 부분은 이 색보다 밝을 수 있어요. 생략하면 `--gantt-*` 토큰이 결정해요 */
   color?: string;
   /** 이 작업의 막대와 작업 목록 행에 함께 붙는 추가 클래스 이름 */
   className?: string;
