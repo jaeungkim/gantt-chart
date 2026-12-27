@@ -15,9 +15,7 @@ const TWO_TASKS: Task[] = [
 describe("the opening position", () => {
   const scroller = (host: HTMLElement) => host.querySelector(".gantt-scroll-container")!;
   const barLeft = (host: HTMLElement, id: string) =>
-    Number(/translateX\(([\d.]+)px\)/.exec(
-      host.querySelector<HTMLElement>(`.gantt-task-bar[data-task-id="${id}"]`)!.style.transform
-    )![1]);
+    parseFloat(host.querySelector<HTMLElement>(`.gantt-task-bar[data-task-id="${id}"]`)!.style.left);
 
   it("puts the first task near the left edge, also when tasks load later", async () => {
     const { host, rerender } = await render(createElement(Gantt, { tasks: TWO_TASKS }));

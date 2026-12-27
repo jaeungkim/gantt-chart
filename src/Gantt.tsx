@@ -41,7 +41,13 @@ import { useGanttWheelZoom } from "features/timeline/hooks/useGanttWheelZoom";
 import { useResolvedTheme } from "shared/hooks/useResolvedTheme";
 import { GanttStoreContext, useGanttStore, useGanttStoreApi } from "shared/context";
 import { createGanttStore, snapshotTasks } from "shared/store";
-import { DEFAULT_GRID_WIDTH, HEADER_HEIGHT, resolveGeometry } from "shared/constants";
+import {
+  DEFAULT_GRID_WIDTH,
+  HEADER_HEIGHT,
+  MIN_RESIZABLE_WIDTH,
+  OPENING_LEAD_PX,
+  resolveGeometry,
+} from "shared/constants";
 import {
   canCreateTasks,
   GanttInteractionConfig,
@@ -360,14 +366,29 @@ function GanttChart(
   }));
   useImperativeHandle(forwardedRef, () => handle, [handle]);
 
-  const uncoverDetailRow = (panel: HTMLElement) => {
-    if (getComputedStyle(panel.parentElement!).flexDirection !== "column") return;
-    const row = rowTasks.find((task) => task.id === slide.task?.id);
+  const uncoverDetailTask = (panel: HTMLElement) => {
+    const task = rowTasks.find((candidate) => candidate.id === slide.task?.id);
     const el = scrollRef.current;
-    if (!row || !el) return;
-    const covered =
-      HEADER_HEIGHT + row.order * geometry.rowHeight - el.scrollTop - el.clientHeight;
-    if (covered > 0 && covered < panel.offsetHeight + geometry.rowHeight) el.scrollTop += covered;
+    if (!task || !el) return;
+
+    const rowBottom = task.order * geometry.rowHeight - el.scrollTop;
+    const below = rowBottom + HEADER_HEIGHT - el.clientHeight;
+    if (getComputedStyle(panel.parentElement!).flexDirection === "column") {
+      if (below > 0 && below < panel.offsetHeight + geometry.rowHeight) el.scrollTop += below;
+      return;
+    }
+    if (rowBottom <= 0 || below >= geometry.rowHeight) return;
+    const beyond = task.barLeft - el.scrollLeft - (el.clientWidth - paneInset);
+    if (beyond >= 0 && beyond < panel.offsetWidth) el.scrollLeft = task.barLeft - OPENING_LEAD_PX;
+  };
+
+  const handleRowClick = (task: TaskTransformed, event: React.MouseEvent) => {
+    const el = scrollRef.current!;
+    const barEnd = task.barLeft + Math.max(task.barWidth, MIN_RESIZABLE_WIDTH);
+    const offscreen =
+      barEnd <= el.scrollLeft || task.barLeft >= el.scrollLeft + el.clientWidth - paneInset;
+    if (task.barWidth && offscreen) el.scrollLeft = task.barLeft - OPENING_LEAD_PX;
+    activateTask(task, event);
   };
 
   const handleContentClick = (event: React.MouseEvent) => {
@@ -406,7 +427,7 @@ function GanttChart(
                   onToggleCollapse={collapse.toggle}
                   onRowClick={
                     onTaskClick || (selectable ?? onTaskSelect) || detailEnabled
-                      ? activateTask
+                      ? handleRowClick
                       : undefined
                   }
                   onRowDoubleClick={onTaskDoubleClick}
@@ -447,6 +468,14 @@ function GanttChart(
                     rows={rows}
                     virtualItems={virtual.virtualRows}
                   />
+
+                  {virtual.virtualCells.map((cell) => (
+                    <div
+                      key={cell.index}
+                      className="gantt-tick-line"
+                      style={{ left: `${cell.start}px` }}
+                    />
+                  ))}
 
                   {todayPx !== null && (
                     <div className="gantt-today-marker" style={{ left: `${todayPx}px` }} />
@@ -519,7 +548,7 @@ function GanttChart(
             onTasksChange={onTasksChange}
             render={renderDetail}
             open={slide.open}
-            onOpened={uncoverDetailRow}
+            onOpened={uncoverDetailTask}
           />
         )}
       </div>

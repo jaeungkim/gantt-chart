@@ -78,7 +78,8 @@ Nothing is stored or sent for you. Persistence is your app's job.
 A click on a bar and a click on its task list row fire the same callback with the same argument,
 the task plus its computed layout fields ([Task types](ref/task)). Inside one click the order is
 fixed. `onTaskClick` runs first, the selection changes next, and the
-[detail panel](detail-panel) opens last when it is on.
+[detail panel](detail-panel) opens last when it is on. A click on a row whose bar is out of view also
+scrolls the timeline to it.
 
 Selection has no fixed default. Passing `onTaskSelect` turns it on, and so does turning the detail
 panel on. `selectable` overrides both in either direction. With `selectable={false}` the selection

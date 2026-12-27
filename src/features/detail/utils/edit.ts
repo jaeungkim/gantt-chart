@@ -61,6 +61,9 @@ export function resolveFieldPatch(
       if (edited === null) return null;
 
       const clamped = clampToBounds(edited, minDate, maxDate);
+      if (dayjs(task.startDate).isSame(dayjs(task.endDate))) {
+        return { startDate: clamped.toISOString(), endDate: clamped.toISOString() };
+      }
       const start = field === "startDate" ? clamped : dayjs(task.startDate);
       const end = field === "endDate" ? clamped : dayjs(task.endDate);
       const from = start.isValid() ? start : clampToBounds(end.subtract(1, "day"), minDate, maxDate);

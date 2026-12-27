@@ -6,3 +6,29 @@
 @import "./features/dependencies/dependencies.css";
 @import "./features/bars/bars.css";
 @import "./features/detail/detail.css";
+
+@media (forced-colors: active) {
+  .gantt-task-bar,
+  .gantt-detail-progress {
+    border: 1px solid;
+  }
+
+  .gantt-task-bar .gantt-progress-fill,
+  .gantt-task-bar.summary .gantt-progress-fill,
+  .gantt-task-bar.gantt-milestone::before,
+  .gantt-today-marker,
+  .gantt-today-dot,
+  .gantt-grid-drop {
+    background: Highlight;
+  }
+
+  .gantt-task-bar.gantt-milestone {
+    border: none;
+  }
+
+  .gantt-grid-row.selected,
+  .gantt-grid-drop.child {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

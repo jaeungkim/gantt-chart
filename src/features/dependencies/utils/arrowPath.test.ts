@@ -247,6 +247,16 @@ describe('buildDependencies', () => {
     );
   });
 
+  it('leaves a milestone from the face of its diamond, clear of the name beside it', () => {
+    const day = '2025-01-06';
+    const milestone = bar('a', 1, 100, { barWidth: 1, startDate: day, endDate: day });
+    const [, x, y] = link(milestone, bar('b', 2, 300)).d.match(/^M ([\d.]+) ([\d.]+)/)!.map(Number);
+    const center = geometry.rowHeight / 2;
+    const halfDiagonal = 16 * Math.SQRT1_2;
+    expect(y).toBeGreaterThan(center);
+    expect(x - 100 - halfDiagonal + (y - center)).toBeCloseTo(halfDiagonal);
+  });
+
   it('follows the live offset of whichever end is being dragged', () => {
     expect(
       buildDependencies(chain(), { a: { offsetX: 32, offsetWidth: 0 } }, geometry)[0],

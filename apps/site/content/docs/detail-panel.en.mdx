@@ -85,7 +85,7 @@ row's progress is the same bar without a handle. Duration and Depends on are der
 A field commits on blur and on `Enter`, and the slider commits when it is released. The change arrives through `onTasksChange` with the same
 whole array a drag sends, and the panel has no callback of its own. `Escape` reverts the field and
 leaves the panel open. A blank name, an incomplete date and an end that is not after the start
-revert with no message.
+revert with no message. On a milestone, either date moves both.
 
 Editing a date replaces the date part and keeps the task's time of day, clamped to the same
 `minDate` and `maxDate` a drag obeys. A date input reads `YYYY-MM-DD` whatever the `locale`.
@@ -147,7 +147,8 @@ the panel is off, and ignore an unknown id. `openDetail` reaches collapsed rows 
 - `--gantt-detail-width` sets the width, and the timeline absorbs the change. There is no drag
   handle and no width prop. See [Theming](theming).
 - The panel docks on the right. On screens up to 480px wide it docks below the chart at half its
-  height, and `--gantt-detail-width` does not apply.
+  height, and `--gantt-detail-width` does not apply. If the opening panel covers the task you clicked,
+  the chart scrolls to it.
 - The panel shows one task at a time and opens on a single click. There is no double click mode,
   trigger prop, tab list or other placement.
 

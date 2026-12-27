@@ -252,27 +252,6 @@ input.gantt-detail-progress::-moz-range-track {
   white-space: nowrap;
 }
 
-@media (forced-colors: active) {
-  .gantt-task-bar,
-  .gantt-detail-progress {
-    border: 1px solid;
-  }
-
-  .gantt-task-bar .gantt-progress-fill,
-  .gantt-task-bar.summary .gantt-progress-fill,
-  .gantt-today-marker,
-  .gantt-today-dot,
-  .gantt-grid-drop {
-    background: Highlight;
-  }
-
-  .gantt-grid-row.selected,
-  .gantt-grid-drop.child {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-}
-
 @media (max-width: 480px) {
   .gantt-layout {
     flex-direction: column;

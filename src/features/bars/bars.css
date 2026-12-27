@@ -128,6 +128,21 @@
   opacity: 0;
 }
 
+.gantt-task-bar.gantt-milestone {
+  background: none;
+  box-shadow: none;
+}
+
+.gantt-task-bar.gantt-milestone::before {
+  left: 0;
+  width: min(16px, calc(var(--gantt-bar-height) * 0.7));
+  height: auto;
+  aspect-ratio: 1;
+  background: var(--gantt-bar-color, var(--gantt-foreground));
+  opacity: 1;
+  transform: translate(20.7%, -50%) rotate(45deg);
+}
+
 .gantt-progress-fill {
   position: absolute;
   top: 0;
@@ -139,8 +154,9 @@
 }
 
 .gantt-task-name {
-  position: relative;
-  flex: 1;
+  position: sticky;
+  left: var(--gantt-pane-inset, 0px);
+  min-width: 0;
   padding: 0 14px;
   font-family: inherit;
   font-size: 12px;
@@ -167,8 +183,16 @@
   color: var(--gantt-foreground);
 }
 
-.gantt-bar-tooltip {
+.gantt-task-bar:is(:hover, .selected):has(> .gantt-link-handle) .gantt-task-name.outside {
+  transform: translateX(16px);
+}
+
+.gantt-bar-tooltip:popover-open {
   position: fixed;
+}
+
+.gantt-bar-tooltip {
+  position: absolute;
   inset: calc(100% + 8px) auto auto 0;
   display: flex;
   flex-direction: column;

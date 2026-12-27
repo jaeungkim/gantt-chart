@@ -12,6 +12,7 @@ import { useLatestRef } from "shared/hooks/useLatestRef";
 import { GanttDragMode, GanttDragOffset } from "shared/types";
 import {
   GanttInteractionConfig,
+  isMilestone,
   resolveTaskInteraction,
   Task,
   TaskTransformed,
@@ -78,10 +79,11 @@ export function useGanttBarDrag(
 
   const { basePxPerDragStep } = GANTT_SCALE_CONFIG[selectedScale];
 
-  const { canMove, canResize, minDate, maxDate } = resolveTaskInteraction(
+  const { canMove, minDate, maxDate, ...rights } = resolveTaskInteraction(
     task,
     interaction
   );
+  const canResize = rights.canResize && !isMilestone(task);
 
   const detectDragMode = (
     e: React.PointerEvent<HTMLDivElement>
@@ -396,6 +398,7 @@ export function useGanttBarDrag(
   };
 
   return {
+    canResize,
     onPointerDown,
     consumeDragClick,
   };

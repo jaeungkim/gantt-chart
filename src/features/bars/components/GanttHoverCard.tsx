@@ -1,7 +1,7 @@
 import { RefObject, useLayoutEffect, useRef } from "react";
 import dayjs from "core/dates";
 import { GanttBarOptions } from "shared/types";
-import { normalizeProgress, TaskTransformed } from "shared/task";
+import { isMilestone, normalizeProgress, TaskTransformed } from "shared/task";
 import { formatDuration } from "shared/utils/i18n";
 
 const GAP = 8;
@@ -33,18 +33,21 @@ export default function GanttHoverCard({ task, formatDate, pointerXRef }: GanttH
 
   const start = dayjs(task.startDate);
   const end = dayjs(task.endDate);
+  const milestone = isMilestone(task);
   const progress = normalizeProgress(task.progress);
 
   return (
     <div ref={cardRef} popover="manual" className="gantt-bar-tooltip">
       <span className="gantt-tooltip-name">{task.name}</span>
       <span className="gantt-tooltip-meta">
-        {`${formatDate(start)} → ${formatDate(end)}`}
+        {milestone ? formatDate(start) : `${formatDate(start)} → ${formatDate(end)}`}
       </span>
-      <span className="gantt-tooltip-meta">
-        {formatDuration(end.valueOf() - start.valueOf())}
-        {progress !== null ? ` · ${progress}%` : ""}
-      </span>
+      {!milestone && (
+        <span className="gantt-tooltip-meta">
+          {formatDuration(end.valueOf() - start.valueOf())}
+          {progress !== null ? ` · ${progress}%` : ""}
+        </span>
+      )}
     </div>
   );
 }

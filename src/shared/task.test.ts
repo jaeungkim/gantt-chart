@@ -157,7 +157,7 @@ describe('the bar label reads the derived color', () => {
   });
 
   it('keeps .outside declared after the base rule', () => {
-    expect(css.indexOf('.gantt-task-name.outside')).toBeGreaterThan(
+    expect(css.indexOf('\n.gantt-task-name.outside {')).toBeGreaterThan(
       css.indexOf('.gantt-task-name {')
     );
   });

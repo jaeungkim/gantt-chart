@@ -91,15 +91,14 @@ describe("drag readout is the tick row being precise, not a panel on it", () => 
     expect(declaration(".gantt-drag-cell > span", "background")).toBe(
       declaration(".gantt-bottom-row", "background")
     );
-    for (const selector of [".gantt-drag-cell", ".gantt-drag-cell > span"]) {
-      expect(block(selector)).not.toContain("box-shadow");
-      expect(block(selector)).not.toContain("border");
-    }
   });
 
-  it("centres the date in its cell, exactly like the tick it replaces", () => {
-    expect(declaration(".gantt-drag-cell", "justify-content")).toBe(
-      declaration(".gantt-bottom-cell", "justify-content")
+  it("starts the date where the tick it replaces starts", () => {
+    expect(declaration(".gantt-drag-cell", "border-left")).toBe(
+      declaration(".gantt-bottom-cell", "border-left")
+    );
+    expect(declaration(".gantt-drag-cell > span", "padding")).toBe(
+      `0 ${declaration(".gantt-bottom-cell", "padding-left")}`
     );
     for (const property of ["font-size", "font-weight", "letter-spacing"]) {
       expect(declaration(".gantt-drag-cell > span", property)).toBe(

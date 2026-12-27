@@ -17,7 +17,7 @@ export interface Task {
   name: string;
   /** Start, as any string `dayjs.utc()` parses; a date-only value is midnight UTC. */
   startDate: string;
-  /** End, in the same format; it is an instant, so a date-only end leaves that day out. */
+  /** End, in the same format; it is an instant, so a date-only end leaves that day out. Equal to `startDate`, it draws a milestone. */
   endDate: string;
   /** Parent's id, null for a root; the chart reads it only with `hierarchy` on, and an unknown parent or a cycle makes the task a root. */
   parentId: string | null;
