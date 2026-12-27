@@ -261,6 +261,19 @@ describe("an uncommitted draft", () => {
     expect(closes()).toBe(1);
   });
 
+  it("stays saved when the app renders the change with flushSync", async () => {
+    const { host, onTasksChange } = await openPanel();
+    const name = host.querySelector<HTMLInputElement>('input[aria-label="Task name"]')!;
+    onTasksChange.mockImplementation(() => flushSync(() => {}));
+
+    await type(name, "Alpha");
+    await keydown("Enter", name);
+    expect(name.value).toBe("Alpha");
+
+    await dispatch(name, new FocusEvent("focusout", { bubbles: true }));
+    expect(onTasksChange.mock.lastCall![0][0].name).toBe("Alpha");
+  });
+
   it("is not written to the task the panel switches to", async () => {
     const onTasksChange = vi.fn();
     const sameDates = [tasks[0], { ...tasks[0], id: "ship", name: "Ship", sequence: "3" }];
