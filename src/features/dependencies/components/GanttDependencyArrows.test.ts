@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GanttVirtualization } from "features/timeline/types";
 import { resolveGeometry } from "shared/constants";
 import { GanttStoreContext } from "shared/context";
-import { createGanttStore } from "shared/store";
+import { createGanttStore, type GanttStoreApi } from "shared/store";
 import type { TaskTransformed } from "shared/task";
-import { pointer } from "shared/testing/dom";
+import { keydown, pointer } from "shared/testing/dom";
 import GanttDependencyArrows from "./GanttDependencyArrows";
 
 const bar = (
@@ -53,11 +53,12 @@ const mountChart = async (parent: Node = document.body) => {
   const container = parent.appendChild(document.createElement("div"));
   const root = createRoot(container);
   roots.push(root);
+  const store = createGanttStore("month");
   await act(async () =>
     root.render(
       createElement(
         GanttStoreContext.Provider,
-        { value: createGanttStore("month") },
+        { value: store },
         createElement(GanttDependencyArrows, {
           transformedTasks: LINKED,
           virtual,
@@ -73,6 +74,7 @@ const mountChart = async (parent: Node = document.body) => {
   };
   return {
     container,
+    store,
     selectLink: () => pointer("pointerdown", query(".gantt-dependency-hit"), 50, 50),
     isSelected: () =>
       container.querySelector("path.gantt-dependency-arrow.selected") !== null,
@@ -126,6 +128,18 @@ describe("clearing the selected link", () => {
     await chart.selectLink();
 
     await pressOn(elsewhere);
+
+    expect(chart.isSelected()).toBe(false);
+    expect(chart.menu()).toBeNull();
+  });
+
+  it.each([
+    ["Escape", () => keydown("Escape")],
+    ["a scale change", (store: GanttStoreApi) => act(async () => store.getState().setSelectedScale("year"))],
+  ])("clears the selection and closes the menu on %s", async (_, trigger) => {
+    const chart = await mountChart();
+    await chart.selectLink();
+    await trigger(chart.store);
 
     expect(chart.isSelected()).toBe(false);
     expect(chart.menu()).toBeNull();

@@ -22,10 +22,11 @@ export default function GanttGridSplitter({
   const onPointerDown: React.PointerEventHandler<HTMLDivElement> = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
 
+    const splitter = e.currentTarget;
     const startX = e.clientX;
-    const availablePx = e.currentTarget.parentElement?.clientWidth;
+    const availablePx = splitter.parentElement?.clientWidth;
     const startWidth = clampWidth(width, availablePx);
-    e.currentTarget.setPointerCapture(e.pointerId);
+    splitter.setPointerCapture(e.pointerId);
 
     const handlePointerMove = (moveEvent: PointerEvent) => {
       if (moveEvent.pointerId !== e.pointerId) return;
@@ -36,14 +37,14 @@ export default function GanttGridSplitter({
 
     const handlePointerUp = (upEvent: PointerEvent) => {
       if (upEvent.pointerId !== e.pointerId) return;
-      document.removeEventListener("pointermove", handlePointerMove);
-      document.removeEventListener("pointerup", handlePointerUp);
-      document.removeEventListener("pointercancel", handlePointerUp);
+      splitter.removeEventListener("pointermove", handlePointerMove);
+      splitter.removeEventListener("pointerup", handlePointerUp);
+      splitter.removeEventListener("pointercancel", handlePointerUp);
     };
 
-    document.addEventListener("pointermove", handlePointerMove);
-    document.addEventListener("pointerup", handlePointerUp);
-    document.addEventListener("pointercancel", handlePointerUp);
+    splitter.addEventListener("pointermove", handlePointerMove);
+    splitter.addEventListener("pointerup", handlePointerUp);
+    splitter.addEventListener("pointercancel", handlePointerUp);
   };
 
   const fitToContent = (splitter: HTMLElement) => {

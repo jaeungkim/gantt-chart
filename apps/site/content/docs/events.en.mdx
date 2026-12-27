@@ -133,8 +133,8 @@ after the fact, in `onTasksChange`. Rejecting such an edit outright takes a remo
   listener and read `data-task-id` off the event target.
 - Drag lifecycle callbacks do not exist. There is no `onDragStart`, `onDragMove` or `onDragEnd`,
   and `onTasksChange` fires at the end of a gesture.
-- A bar drag the browser cancels, through a scroll takeover or a second finger, reverts and fires
-  nothing.
+- A cancelled bar drag reverts and fires nothing. `Escape`, a scale change, a scroll takeover or a
+  second finger cancels it.
 
 ## Callback summary
 

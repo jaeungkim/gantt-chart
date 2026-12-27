@@ -1,77 +1,81 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment happy-dom
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_GRID_WIDTH } from "shared/constants";
+import { dispatch, pointer, render } from "shared/testing/dom";
 import GanttGridSplitter from "./GanttGridSplitter";
 
 const CHART_WIDTH = 600;
-const main = { clientWidth: CHART_WIDTH };
 
-interface SplitterProps {
-  style: { left: string };
-  onPointerDown: (event: unknown) => void;
-  onDoubleClick: (event: unknown) => void;
+afterEach(() => vi.restoreAllMocks());
+
+async function mountSplitter(width: number) {
+  const onWidthChange = vi.fn<(width: number) => void>();
+  const { host, rerender } = await render(
+    createElement(
+      "div",
+      null,
+      createElement(
+        "div",
+        { className: "gantt-grid" },
+        createElement(
+          "div",
+          { className: "gantt-grid-row" },
+          createElement("span", { className: "gantt-grid-cell-text" }, "A long task name")
+        )
+      ),
+      createElement(GanttGridSplitter, { width, onWidthChange })
+    )
+  );
+  const splitter = host.querySelector<HTMLElement>(".gantt-grid-splitter")!;
+  vi.spyOn(splitter.parentElement!, "clientWidth", "get").mockReturnValue(CHART_WIDTH);
+  return { host, rerender, splitter, onWidthChange, lastWidth: () => onWidthChange.mock.lastCall![0] };
 }
 
-const render = (width: number, onWidthChange: (width: number) => void = () => {}) =>
-  (GanttGridSplitter({ width, onWidthChange }) as unknown as { props: SplitterProps }).props;
-
-let doc: EventTarget & { createRange?: () => unknown };
-
-beforeEach(() => {
-  doc = new EventTarget();
-  vi.stubGlobal("document", doc);
-});
-afterEach(() => vi.unstubAllGlobals());
-
-function drag(width: number, fromX: number, toX: number): number {
-  const widths: number[] = [];
-  render(width, (next) => widths.push(next)).onPointerDown({
-    isPrimary: true,
-    button: 0,
-    pointerId: 1,
-    clientX: fromX,
-    currentTarget: { setPointerCapture: () => {}, parentElement: main },
-  });
-  for (const type of ["pointermove", "pointerup"]) {
-    doc.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientX: toX }));
-  }
-  return widths.at(-1)!;
+async function drag(width: number, fromX: number, toX: number) {
+  const { splitter, lastWidth } = await mountSplitter(width);
+  await pointer("pointerdown", splitter, fromX, 0);
+  await pointer("pointermove", splitter, toX, 0);
+  await pointer("pointerup", splitter, toX, 0);
+  return lastWidth();
 }
 
 describe("splitter stays inside the chart", () => {
-  it("stops a drag released past the right edge short of it", () => {
-    const width = drag(DEFAULT_GRID_WIDTH, DEFAULT_GRID_WIDTH, 1000);
-    expect(width).toBeLessThan(CHART_WIDTH - 5);
+  it("stops a drag released past the right edge short of it", async () => {
+    expect(await drag(DEFAULT_GRID_WIDTH, DEFAULT_GRID_WIDTH, 1000)).toBeLessThan(CHART_WIDTH - 5);
   });
 
-  it("stops a fit to a long task name short of the right edge", () => {
-    doc.createRange = () => ({
-      selectNodeContents: () => {},
-      getBoundingClientRect: () => ({ width: 575 }),
-    });
-    const row = { getBoundingClientRect: () => ({ left: 0 }) };
-    const text = {
-      closest: () => row,
-      getBoundingClientRect: () => ({ left: 30 }),
-      nextElementSibling: null,
-    };
-    const grid = { getBoundingClientRect: () => ({ width: 220 }), offsetWidth: 220 };
-    const widths: number[] = [];
-    render(DEFAULT_GRID_WIDTH, (next) => widths.push(next)).onDoubleClick({
-      currentTarget: {
-        parentElement: { ...main, querySelectorAll: () => [text], querySelector: () => grid },
-      },
-    });
+  it("stops a fit to a long task name short of the right edge", async () => {
+    vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 575, 0));
+    const { splitter, lastWidth } = await mountSplitter(DEFAULT_GRID_WIDTH);
+    await dispatch(splitter, new MouseEvent("dblclick", { bubbles: true }));
 
-    expect(widths.at(-1)).toBeLessThan(CHART_WIDTH - 5);
+    expect(lastWidth()).toBeLessThan(CHART_WIDTH - 5);
+    expect(lastWidth()).toBeGreaterThan(DEFAULT_GRID_WIDTH);
   });
 
   it("draws the handle inside the chart even when the chart narrowed under a wide pane", () => {
-    expect(render(800).style.left).toMatch(/^min\(798px, 100% - \d+px\)$/);
+    const html = renderToStaticMarkup(
+      createElement(GanttGridSplitter, { width: 800, onWidthChange: () => {} })
+    );
+    expect(html).toMatch(/left:min\(798px, 100% - \d+px\)/);
   });
 
-  it("starts a drag on that handle from where it is drawn", () => {
-    const drawnAt = drag(800, 0, 0);
+  it("starts a drag on that handle from where it is drawn", async () => {
+    const drawnAt = await drag(800, 0, 0);
     expect(drawnAt).toBeLessThan(CHART_WIDTH - 5);
-    expect(drag(800, 500, 490)).toBe(drawnAt - 10);
+    expect(await drag(800, 500, 490)).toBe(drawnAt - 10);
+  });
+});
+
+describe("a splitter drag that is interrupted", () => {
+  it("stops resizing once the task list is gone", async () => {
+    const { splitter, rerender, onWidthChange } = await mountSplitter(DEFAULT_GRID_WIDTH);
+    await pointer("pointerdown", splitter, 220, 0);
+    await rerender(createElement("div"));
+    await pointer("pointermove", document, 300, 0);
+
+    expect(onWidthChange).not.toHaveBeenCalled();
   });
 });

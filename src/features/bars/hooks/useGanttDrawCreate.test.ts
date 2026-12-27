@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
-import { createElement, type ComponentProps } from "react";
+import { act, createElement, createRef, type ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import dayjs from "core/dates";
 import type { Task } from "core/types";
 import Gantt from "Gantt";
+import type { GanttHandle } from "props";
 import { resolveGeometry } from "shared/constants";
 import { click, keydown, pointer, render } from "shared/testing/dom";
 import { defaultTaskDraft, drawSlotTopPx } from "features/bars/hooks/useGanttDrawCreate";
@@ -259,6 +260,21 @@ describe("a chart that changes mid-draw", () => {
 
     expect(chart.onTaskCreate).not.toHaveBeenCalled();
     expect(latest).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancels the draw when the scale changes, as its start is a pixel on the old one", async () => {
+    const ref = createRef<GanttHandle>();
+    const chart = await mountChart({ ref });
+    await chart.selectA();
+    await chart.press(10);
+    await move(200);
+    await act(async () => ref.current!.setScale("year"));
+    await release(200);
+    await click(chart.content);
+
+    expect(chart.ghost()).toBeNull();
+    expect(chart.selections()).toEqual(["a"]);
+    expect(chart.onTaskCreate).not.toHaveBeenCalled();
   });
 });
 

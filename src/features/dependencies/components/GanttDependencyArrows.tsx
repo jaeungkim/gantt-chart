@@ -74,6 +74,7 @@ export default function GanttDependencyArrows({
     selected?.sourceId === dep.sourceId && selected?.targetId === dep.targetId;
 
   const selectedDependency = allDependencies.find(isSelected);
+  const hasSelection = selectedDependency !== undefined;
 
   const dependencies = [
     ...allDependencies.filter(
@@ -115,7 +116,7 @@ export default function GanttDependencyArrows({
   };
 
   useEffect(() => {
-    if (!selected) return;
+    if (!hasSelection) return;
 
     const clearSelection = (event: Event) => {
       const path = event.composedPath();
@@ -130,13 +131,21 @@ export default function GanttDependencyArrows({
       if (host && !event.composedPath().includes(host)) clearSelection(event);
     };
 
+    const clearOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      storeApi.getState().setSelectedDependency(null);
+    };
+
     root.addEventListener("pointerdown", clearSelection, true);
+    document.addEventListener("keydown", clearOnEscape, true);
     if (host) document.addEventListener("pointerdown", clearOutside, true);
     return () => {
       root.removeEventListener("pointerdown", clearSelection, true);
+      document.removeEventListener("keydown", clearOnEscape, true);
       document.removeEventListener("pointerdown", clearOutside, true);
     };
-  }, [selected, storeApi]);
+  }, [hasSelection, storeApi]);
 
   const instanceId = useId().replace(/[^a-zA-Z0-9]/g, "");
   const arrowheadId = `gantt-arrowhead-${instanceId}`;

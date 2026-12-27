@@ -28,12 +28,16 @@ export function useVirtualWindow({
 
   const lastScroll = useRef({ top: 0, left: 0 });
   const frame = useRef(0);
+  const measured = useRef(false);
 
   const sync = useCallback(() => {
     const element = scrollRef.current;
     if (!element) return;
 
     const { scrollTop, scrollLeft, clientHeight, clientWidth } = element;
+    // A hidden chart measures 0. Keep its last window rather than rendering every row.
+    if (clientHeight === 0 && measured.current) return;
+    measured.current = clientHeight > 0;
     const rowDirection = directionOf(scrollTop, lastScroll.current.top);
     const colDirection = directionOf(scrollLeft, lastScroll.current.left);
     lastScroll.current = { top: scrollTop, left: scrollLeft };

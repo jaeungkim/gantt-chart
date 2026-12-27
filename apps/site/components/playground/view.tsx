@@ -110,7 +110,7 @@ export function PlaygroundView() {
   useEffect(() => {
     if (!fullscreen) return;
     const close = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('.gantt-detail-open')) setFullscreen(false);
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.gantt-detail-open')) setFullscreen(false);
     };
     document.addEventListener('keydown', close);
     const previous = document.body.style.overflow;

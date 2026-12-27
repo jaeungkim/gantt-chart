@@ -122,7 +122,7 @@ export function createGanttStore(initialScale: GanttScaleKey = "month") {
 
     setSelectedScale: (scale) => {
       if (get().selectedScale === scale) return;
-      set({ selectedScale: scale });
+      set({ selectedScale: scale, selectedDependency: null });
     },
 
     setRawTasks: (raw) => set({ rawTasks: raw }),

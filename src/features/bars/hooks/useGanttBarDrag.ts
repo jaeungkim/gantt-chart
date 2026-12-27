@@ -65,16 +65,16 @@ export function useGanttBarDrag(
   const pendingGestureRef = useRef<(() => void) | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const optionsRef = useLatestRef(options);
+  const selectedScale = useGanttStore((s) => s.selectedScale);
 
   useEffect(
     () => () => {
       pendingGestureRef.current?.();
       cleanupRef.current?.();
     },
-    []
+    [selectedScale]
   );
 
-  const selectedScale = useGanttStore((s) => s.selectedScale);
   const { basePxPerDragStep } = GANTT_SCALE_CONFIG[selectedScale];
 
   const { canMove, canResize, minDate, maxDate } = resolveTaskInteraction(
@@ -371,6 +371,7 @@ export function useGanttBarDrag(
       document.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("pointerup", handlePointerUp);
       document.removeEventListener("pointercancel", handlePointerCancel);
+      document.removeEventListener("keydown", handleKeyDown, true);
       releaseTouchScroll?.();
       cleanupRef.current = null;
     };
@@ -382,11 +383,20 @@ export function useGanttBarDrag(
       storeApi.getState().clearDragOffsets(taskIds);
     };
 
-    const handlePointerCancel = (cancelEvent: PointerEvent) => {
-      if (cancelEvent.pointerId !== pointerId) return;
-
+    const cancelDrag = () => {
+      movedRef.current = true;
       detachListeners();
       endDrag();
+    };
+
+    const handlePointerCancel = (cancelEvent: PointerEvent) => {
+      if (cancelEvent.pointerId === pointerId) cancelDrag();
+    };
+
+    const handleKeyDown = (keyEvent: KeyboardEvent) => {
+      if (keyEvent.key !== "Escape") return;
+      keyEvent.preventDefault();
+      cancelDrag();
     };
 
     const handlePointerUp = (upEvent: PointerEvent) => {
@@ -440,13 +450,11 @@ export function useGanttBarDrag(
       optionsRef.current.onTasksChange?.(draggedTasks);
     };
 
-    cleanupRef.current = () => {
-      detachListeners();
-      endDrag();
-    };
+    cleanupRef.current = cancelDrag;
     document.addEventListener("pointermove", handlePointerMove);
     document.addEventListener("pointerup", handlePointerUp);
     document.addEventListener("pointercancel", handlePointerCancel);
+    document.addEventListener("keydown", handleKeyDown, true);
   };
 
   const consumeDragClick = (): boolean => {

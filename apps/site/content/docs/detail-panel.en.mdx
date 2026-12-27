@@ -46,7 +46,8 @@ panel on by itself. An explicit `showDetail={false}` keeps it hidden either way.
 A click on a bar or a task list row opens the panel. `Escape` closes the panel from anywhere on the
 page without stopping the key, so your own handlers still run. An `Escape` that a panel field or
 one of your handlers has already marked with `preventDefault()` leaves the panel open. So does an
-`Escape` that cancels a row drag, a link drag or a new task being drawn.
+`Escape` that cancels a bar drag, a row drag, a link drag or a new task being drawn, or that clears
+a selected arrow.
 
 Turning the panel on also turns row selection on, so the clicked task's row is highlighted;
 `selectable={false}` keeps the panel without it. `onTaskClick` fires before the panel opens. See
