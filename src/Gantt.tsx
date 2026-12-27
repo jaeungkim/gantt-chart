@@ -344,6 +344,7 @@ function GanttChart(
     scrollRef,
     bottomRowCells,
     transformedTasks: rowTasks,
+    hierarchy,
     selectedScale,
     viewportInsetPx: paneInset,
     growsLeft: infiniteScroll && !visibleStart,

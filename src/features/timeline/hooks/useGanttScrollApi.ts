@@ -2,6 +2,7 @@ import { RefObject, useCallback, useLayoutEffect, useMemo, useRef } from "react"
 import { GanttBottomRowCell, GanttGeometry, GanttScaleKey } from "shared/types";
 import { TaskTransformed } from "shared/task";
 import dayjs from "core/dates";
+import { rollUpTasks } from "core/tree";
 import {
   calculateDateOffsetPx,
   dateAtOffsetPx,
@@ -17,6 +18,7 @@ interface UseGanttScrollApiParams {
   scrollRef: RefObject<HTMLDivElement | null>;
   bottomRowCells: GanttBottomRowCell[];
   transformedTasks: TaskTransformed[];
+  hierarchy: boolean;
   selectedScale: GanttScaleKey;
   viewportInsetPx: number;
   growsLeft: boolean;
@@ -41,6 +43,7 @@ export function useGanttScrollApi({
   scrollRef,
   bottomRowCells,
   transformedTasks,
+  hierarchy,
   selectedScale,
   viewportInsetPx,
   growsLeft,
@@ -194,16 +197,18 @@ export function useGanttScrollApi({
 
   const zoomToFit = useCallback(() => {
     const el = scrollRef.current;
-    if (!el || !transformedTasks.length) return;
+    if (!el) return;
 
-    const { minDate, maxDate } = findDateRangeFromTasks(transformedTasks);
+    // From the store, because an app's effect for new tasks runs before the chart has drawn them.
+    const { rawTasks } = storeApi.getState();
+    const { minDate, maxDate } = findDateRangeFromTasks(hierarchy ? rollUpTasks(rawTasks) : rawTasks);
     if (!minDate.isValid() || !maxDate.isValid()) return;
 
     zoomTo(fitScale(maxDate.diff(minDate), el.clientWidth - viewportInsetPx), {
       date: minDate,
       viewportX: 0,
     });
-  }, [transformedTasks, scrollRef, viewportInsetPx, zoomTo]);
+  }, [hierarchy, storeApi, scrollRef, viewportInsetPx, zoomTo]);
 
   return useMemo(
     () => ({

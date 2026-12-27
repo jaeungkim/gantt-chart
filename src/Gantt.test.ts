@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { act, createElement, createRef, useState } from "react";
+import { act, createElement, createRef, useEffect, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import Gantt from "./Gantt";
 import type { GanttHandle, GanttProps } from "./props";
 import type { GanttScaleKey } from "shared/types";
@@ -139,6 +139,47 @@ describe("the ref handle", () => {
     await act(async () => kept.closeDetail());
 
     expect(onDetailChange.mock.calls.map(([task]) => task?.id ?? null)).toEqual(["a", null]);
+  });
+});
+
+describe("a zoom while the chart opens", () => {
+  beforeEach(() => void vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000));
+  afterEach(() => void vi.restoreAllMocks());
+
+  const plan = [{ ...TWO_TASKS[0], startDate: "2026-01-01", endDate: "2026-06-01" }];
+
+  function MountEffect({ onScaleChange }: { onScaleChange: (scale: string) => void }) {
+    const ref = useRef<GanttHandle>(null);
+    useEffect(() => ref.current?.zoomToFit(), []);
+    return createElement(Gantt, { tasks: plan, ref, onScaleChange });
+  }
+
+  function TasksArrive({ onScaleChange }: { onScaleChange: (scale: string) => void }) {
+    const ref = useRef<GanttHandle>(null);
+    const [tasks, setTasks] = useState<Task[]>([]);
+    useEffect(() => setTasks(plan), []);
+    useEffect(() => ref.current?.zoomToFit(), [tasks]);
+    return createElement(Gantt, { tasks, ref, onScaleChange });
+  }
+
+  it.each([
+    ["from a mount effect", MountEffect],
+    ["from an effect for tasks that just arrived", TasksArrive],
+  ])("fits the plan when called %s", async (_, Host) => {
+    const onScaleChange = vi.fn();
+    await render(createElement(Host, { onScaleChange }));
+    expect(onScaleChange.mock.calls).toEqual([["quarter"]]);
+  });
+
+  it("takes setScale from a mount effect with infiniteScroll on", async () => {
+    const onScaleChange = vi.fn();
+    function Host() {
+      const ref = useRef<GanttHandle>(null);
+      useEffect(() => ref.current?.setScale("quarter"), []);
+      return createElement(Gantt, { tasks: plan, ref, onScaleChange, infiniteScroll: true });
+    }
+    await render(createElement(Host));
+    expect(onScaleChange.mock.calls).toEqual([["quarter"]]);
   });
 });
 

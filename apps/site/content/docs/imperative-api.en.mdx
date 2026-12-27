@@ -96,7 +96,7 @@ Wheel zoom and `zoomToFit()` both report through `onScaleChange`, so the select 
 
 ## Fit the whole project
 
-`zoomToFit()` reads the earliest start and the latest end across the rendered tasks. It tries the five
+`zoomToFit()` reads the earliest start and the latest end across `tasks`, so you can call it as the chart opens. It tries the five
 scales from finest to coarsest and switches to the first one whose span fits the timeline width. When
 none fits it uses `year`, and the earliest date is pinned to the left edge.
 
