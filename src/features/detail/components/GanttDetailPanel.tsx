@@ -68,8 +68,11 @@ function DetailInput({ value, commit, ...rest }: DetailInputProps) {
   const [draft, setDraft] = useDraft(value);
 
   const revert = (input: HTMLInputElement) => {
-    // An incomplete date reads as "", so without this it would stay in a field that has no date yet.
-    if (input.validity.badInput) input.value = "";
+    // An incomplete date reads as "", and Safari ignores a write that does not change the value.
+    if (input.validity.badInput) {
+      input.value = "2000-01-01";
+      input.value = "";
+    }
     setDraft(value);
   };
   const submit = (input: HTMLInputElement) => {

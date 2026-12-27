@@ -353,20 +353,33 @@ describe("an uncommitted draft", () => {
       createElement(Gantt, chartProps({ tasks: undated, detailTaskId: "build", onDetailChange }));
     const { host, rerender } = await render(element());
     const start = host.querySelector<HTMLInputElement>('aside input[type="date"]')!;
-    // The browser reports a half-typed date as "" with badInput, and any write to the field clears it.
-    Object.defineProperty(start, "validity", { value: { badInput: true } });
-    const write = vi.spyOn(start, "value", "set");
+    // A half-typed date reads as "". Any write clears it in Chrome, but in Safari only one that changes the value.
+    const { get, set } = Object.getOwnPropertyDescriptor(start, "value")!;
+    const write = vi.fn();
+    let badInput = true;
+    Object.defineProperty(start, "validity", { get: () => ({ badInput }) });
+    Object.defineProperty(start, "value", {
+      get,
+      set(next: string) {
+        write();
+        if (next !== start.value) badInput = false;
+        set!.call(start, next);
+      },
+    });
 
     await rerender(element());
-    expect(start.value).toBe("");
     expect(write).not.toHaveBeenCalled();
 
     await dispatch(start, new FocusEvent("focusout", { bubbles: true }));
-    expect(write.mock.calls).toEqual([[""]]);
+    expect([start.value, badInput]).toEqual(["", false]);
+
+    badInput = true;
+    await keydown("Escape", start);
+    expect([start.value, badInput]).toEqual(["", false]);
+    expect(onDetailChange).not.toHaveBeenCalled();
 
     await keydown("Escape", start);
-    expect(write.mock.calls).toEqual([[""], [""]]);
-    expect(onDetailChange).not.toHaveBeenCalled();
+    expect(onDetailChange).toHaveBeenCalledWith(null);
   });
 
   it("is not written to the task the panel switches to", async () => {
