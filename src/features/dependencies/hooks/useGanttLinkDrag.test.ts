@@ -71,17 +71,17 @@ function mountLink(scrollTop: number, scrollLeft: number, sourceIndex = 13) {
     createElement(GanttStoreContext.Provider, { value: store }, createElement(Probe))
   );
 
-  const scrollEl = {
+  const scrollEl = Object.assign(new EventTarget(), {
     scrollTop,
     scrollLeft,
     getBoundingClientRect: () => BOX,
     querySelector: () => ({ offsetWidth: GRID }),
-  };
+  });
   const content = {
     isConnected: true,
     getBoundingClientRect: () => ({
-      left: BOX.left + GRID - scrollLeft,
-      top: BOX.top + HEADER_HEIGHT - scrollTop,
+      left: BOX.left + GRID - scrollEl.scrollLeft,
+      top: BOX.top + HEADER_HEIGHT - scrollEl.scrollTop,
     }),
   };
   const handle = {
@@ -104,7 +104,12 @@ function mountLink(scrollTop: number, scrollLeft: number, sourceIndex = 13) {
     y: BOX.top + HEADER_HEIGHT - scrollTop + index * geometry.rowHeight + geometry.rowHeight / 2,
   });
 
-  const drag = (to: { x: number; y: number }) => {
+  const wheel = (deltaY: number) => {
+    scrollEl.scrollTop += deltaY;
+    scrollEl.dispatchEvent(new Event("scroll"));
+  };
+
+  const drag = (to: { x: number; y: number }, beforeRelease = () => {}) => {
     const src = over(sourceIndex);
     api.startLink("end")({
       isPrimary: true,
@@ -117,12 +122,13 @@ function mountLink(scrollTop: number, scrollLeft: number, sourceIndex = 13) {
       preventDefault() {},
     } as unknown as React.PointerEvent<HTMLElement>);
     pointer("pointermove", to.x, to.y);
+    beforeRelease();
     const draft = store.getState().linkDraft;
     pointer("pointerup", to.x, to.y);
     return draft;
   };
 
-  return { drag, over, onDependencyCreate, onTasksChange };
+  return { drag, over, wheel, onDependencyCreate, onTasksChange };
 }
 
 describe("releasing a link drag", () => {
@@ -135,6 +141,14 @@ describe("releasing a link drag", () => {
     expect(draft?.hoverTaskId).toBe("t12");
     expect(link.onDependencyCreate).toHaveBeenCalledTimes(1);
     expect(link.onTasksChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows a wheel under a still pointer, and links the task shown", () => {
+    const link = mountLink(0, 0, 3);
+    const draft = link.drag(link.over(5), () => link.wheel(geometry.rowHeight));
+
+    expect(draft).toMatchObject({ hoverTaskId: "t7", viewRight: BOX.right - BOX.left - GRID });
+    expect(link.onDependencyCreate.mock.lastCall![0]).toMatchObject({ successorId: "t7" });
   });
 
   type Link = ReturnType<typeof mountLink>;

@@ -1,6 +1,6 @@
 import { GanttDependencyChange } from "features/dependencies/types";
 import type { GanttVirtualization } from "features/timeline/types";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
 import { HEADER_HEIGHT } from "shared/constants";
 import { useGanttStore, useGanttStoreApi } from "shared/context";
 import {
@@ -36,7 +36,7 @@ const MENU_FLIP_Y = 48;
 
 const LABEL_OFFSET = 20;
 const LABEL_HEIGHT = 24;
-const LABEL_SAFE_MARGIN = 220;
+const LABEL_EDGE_GAP = 12;
 
 export default function GanttDependencyArrows({
   transformedTasks,
@@ -153,9 +153,12 @@ export default function GanttDependencyArrows({
       <svg
         ref={arrowsRef}
         className={`gantt-dependency-arrows${linking ? " linking" : ""}`}
-        style={{
-          height: `${virtual.totalHeight}px`,
-        }}
+        style={
+          {
+            height: `${virtual.totalHeight}px`,
+            "--gantt-arrowhead-hover": `url(#${arrowheadId}-selected)`,
+          } as CSSProperties
+        }
       >
         <defs>
           {["", " selected"].map((variant) => (
@@ -192,8 +195,7 @@ export default function GanttDependencyArrows({
                   className="gantt-dependency-hit"
                   d={dep.d}
                   fill="none"
-                  onPointerDown={(event) => {
-                    event.stopPropagation();
+                  onClick={(event) => {
                     const svg = event.currentTarget.ownerSVGElement;
                     if (!svg) return;
 
@@ -231,7 +233,6 @@ export default function GanttDependencyArrows({
       <LinkPreview
         arrowheadId={arrowheadId}
         height={virtual.totalHeight}
-        totalWidth={virtual.totalWidth}
         taskById={taskById}
         geometry={geometry}
       />
@@ -261,13 +262,11 @@ export default function GanttDependencyArrows({
 function LinkPreview({
   arrowheadId,
   height,
-  totalWidth,
   taskById,
   geometry,
 }: {
   arrowheadId: string;
   height: number;
-  totalWidth: number;
   taskById: Map<string, TaskTransformed>;
   geometry: GanttGeometry;
 }) {
@@ -277,7 +276,8 @@ function LinkPreview({
   const armed = draft.hoverAnchor !== null && !draft.rejection;
   const type =
     draft.hoverAnchor && linkTypeFromAnchors(draft.fromAnchor, draft.hoverAnchor);
-  const flip = draft.toX > totalWidth - LABEL_SAFE_MARGIN;
+  const labelLeft = draft.toX + LABEL_OFFSET;
+  const labelRoom = draft.viewRight - LABEL_EDGE_GAP - labelLeft;
   const preview = linkPreview(draft, taskById, geometry);
 
   return (
@@ -304,10 +304,11 @@ function LinkPreview({
         <div
           className={`gantt-link-preview-label${
             draft.rejection ? " invalid" : ""
-          }${flip ? " flip" : ""}`}
+          }`}
           style={{
-            left: draft.toX + (flip ? -LABEL_OFFSET : LABEL_OFFSET),
+            left: labelLeft,
             top: Math.min(draft.toY + LABEL_OFFSET, height - LABEL_HEIGHT),
+            transform: `translateX(min(0px, ${labelRoom}px - 100%))`,
           }}
         >
           {draft.rejection ? (

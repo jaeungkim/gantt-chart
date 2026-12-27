@@ -86,7 +86,7 @@ describe("deleting a link", () => {
   const tasks = [PLAN[0], { ...PLAN[1], dependencies: [{ targetId: "1", type: "FS" as const }] }];
   const remove = async (props: Partial<GanttProps>) => {
     const gantt = await chart({ tasks, ...props });
-    await pointer("pointerdown", gantt.host.querySelector(".gantt-dependency-hit")!, 0, 0);
+    await click(gantt.host.querySelector(".gantt-dependency-hit")!);
     await click(gantt.host.querySelector('[aria-label="Delete link"]')!);
     return gantt;
   };

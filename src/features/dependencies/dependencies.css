@@ -48,6 +48,7 @@
 
 .gantt-dependency-hit:hover + .gantt-dependency-arrow {
   stroke: var(--gantt-accent);
+  marker-end: var(--gantt-arrowhead-hover);
 }
 
 .gantt-link-menu {
@@ -223,10 +224,6 @@
   line-height: 16px;
   white-space: nowrap;
   pointer-events: none;
-}
-
-.gantt-link-preview-label.flip {
-  transform: translateX(-100%);
 }
 
 .gantt-link-preview-label b {

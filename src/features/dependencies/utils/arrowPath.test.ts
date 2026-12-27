@@ -198,6 +198,7 @@ describe('buildDependencies', () => {
       fromY: center,
       toX: 310,
       toY: ROW + 30,
+      viewRight: 1000,
       hoverTaskId: 'b',
       hoverAnchor: 'start' as const,
       rejection: null,
