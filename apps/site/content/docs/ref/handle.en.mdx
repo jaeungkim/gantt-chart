@@ -96,14 +96,14 @@ to `openDetail` needs no guard.
 ```ts
 /** Proposing a new task from outside the chart. */
 export interface GanttTaskCreateApi {
-  /** Sends a one-tick draft at today (the first tick while today is off the timeline) to `onTaskCreate`, as the "Add task" button does; no-op without it or while `allowTaskCreate` resolves false. */
+  /** Sends a one-tick draft at today (the middle of the view while today is off the timeline) to `onTaskCreate`, as the "Add task" button does; no-op without it or while `allowTaskCreate` resolves false. */
   addTask: () => void;
 }
 ```
 
 `addTask()` is the ref counterpart of the **Add task** button under the task list. It sends the
 same draft to the same callback and does nothing while creation is off. When today is outside the
-rendered timeline, the draft moves to the first tick. The row appears when the `tasks` array your
+rendered timeline, the draft moves to the middle of the view. The row appears when the `tasks` array your
 `onTaskCreate` builds includes it. [Creating tasks](../task-creation) describes the draft and what
 turns creation off.
 

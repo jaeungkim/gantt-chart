@@ -17,9 +17,10 @@ const toDraft = (range: { startDate: Dayjs; endDate: Dayjs }): GanttTaskDraft =>
 export function defaultTaskDraft(
   now: Dayjs,
   timelineTicks: GanttBottomRowCell[],
-  scaleKey: GanttScaleKey
+  scaleKey: GanttScaleKey,
+  viewCenterPx: number
 ): GanttTaskDraft | null {
-  const px = calculateDateOffsetPx(now, timelineTicks, scaleKey) ?? 0;
+  const px = calculateDateOffsetPx(now, timelineTicks, scaleKey) ?? viewCenterPx;
   const range = snapDrawnRange(px, px, timelineTicks, scaleKey);
   return range ? toDraft(range) : null;
 }

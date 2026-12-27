@@ -270,8 +270,10 @@ function GanttChart(
   });
 
   const proposeTask = () => {
-    if (!canCreateTask) return;
-    const draft = defaultTaskDraft(dayjs(), bottomRowCells, selectedScale);
+    const el = scrollRef.current;
+    if (!canCreateTask || !el) return;
+    const viewCenterPx = el.scrollLeft + (el.clientWidth - paneInset) / 2;
+    const draft = defaultTaskDraft(dayjs(), bottomRowCells, selectedScale, viewCenterPx);
     if (draft) createTask(draft);
   };
 

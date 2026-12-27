@@ -117,7 +117,7 @@ export interface GanttDetailApi {
 
 /** Proposing a new task from outside the chart. */
 export interface GanttTaskCreateApi {
-  /** Sends a one-tick draft at today (the first tick while today is off the timeline) to `onTaskCreate`, as the "Add task" button does; no-op without it or while `allowTaskCreate` resolves false. */
+  /** Sends a one-tick draft at today (the middle of the view while today is off the timeline) to `onTaskCreate`, as the "Add task" button does; no-op without it or while `allowTaskCreate` resolves false. */
   addTask: () => void;
 }
 

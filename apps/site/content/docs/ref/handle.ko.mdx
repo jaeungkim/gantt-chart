@@ -93,14 +93,14 @@ export interface GanttDetailApi {
 ```ts
 /** 차트 밖에서 새 작업 제안하기 */
 export interface GanttTaskCreateApi {
-  /** "Add task" 버튼처럼 오늘(오늘이 타임라인 밖이면 첫 눈금) 눈금 하나 길이의 초안을 `onTaskCreate`로 전달. `onTaskCreate`가 없거나 `allowTaskCreate`가 최종적으로 false면 아무 일도 하지 않음 */
+  /** "Add task" 버튼처럼 오늘(오늘이 타임라인 밖이면 화면 가운데) 눈금 하나 길이의 초안을 `onTaskCreate`로 전달. `onTaskCreate`가 없거나 `allowTaskCreate`가 최종적으로 false면 아무 일도 하지 않음 */
   addTask: () => void;
 }
 ```
 
 `addTask()`는 작업 목록 아래 **Add task** 버튼이 하는 일을 ref에서 그대로 하는 메서드예요. 같은
 초안을 같은 콜백으로 보내요. 생성이 꺼져 있으면 버튼과 똑같이 아무 일도 하지 않아요. 오늘이
-렌더링된 타임라인 밖이면 초안은 첫 눈금에 놓여요. 새 행은 `onTaskCreate`가 만든 `tasks` 배열에 그
+렌더링된 타임라인 밖이면 초안은 화면 가운데에 놓여요. 새 행은 `onTaskCreate`가 만든 `tasks` 배열에 그
 작업이 들어올 때 나타나요. 초안에 무엇이 담기고 무엇이 생성을 끄는지는
 [작업 생성](../task-creation)을 참고하세요.
 

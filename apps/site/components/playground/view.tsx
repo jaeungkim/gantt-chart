@@ -436,10 +436,11 @@ export function PlaygroundView() {
             tasks={tasks}
             onTasksChange={setTasks}
             onTaskCreate={(draft) => {
+              const id = `new-${tasks.length + 1}`;
               setTasks((current) => [
                 ...current,
                 {
-                  id: `new-${current.length + 1}`,
+                  id,
                   name: 'New task',
                   startDate: draft.startDate,
                   endDate: draft.endDate,
@@ -447,6 +448,7 @@ export function PlaygroundView() {
                   sequence: `${current.filter((task) => task.parentId === null).length + 1}`,
                 },
               ]);
+              ref.current?.scrollToTask(id);
             }}
             onTaskSelect={setSelected}
             onTaskClick={(task) => setClick(task.id)}

@@ -50,13 +50,13 @@ export function ProjectChart() {
 
 The draft carries `startDate` and `endDate` and nothing else, UTC ISO strings snapped to the current scale. It names no row, so your app sets the id, the name, `parentId` and `sequence`. See [Task data](task-data).
 
-`onTasksChange` does not fire for a draft. The new row appears once your state holds the task.
+`onTasksChange` does not fire for a draft. The new row appears once your state holds the task. It may be below the rows in view. To show it, call `scrollToTask` with the new id on the [chart ref](imperative-api), in the same handler as the state update or from a `useEffect` if you save the task first.
 
 ## Where a draft comes from
 
 Three entry points produce the same draft.
 
-The **Add task** button sits at the foot of the task list, so it needs `showTaskList`. A click sends a draft one tick long at today, or at the first tick when today falls outside the rendered timeline.
+The **Add task** button sits at the foot of the task list, so it needs `showTaskList`. A click sends a draft one tick long at today, or in the middle of the view when today falls outside the rendered timeline.
 
 `addTask()` on the chart ref sends that same draft from your own toolbar or keyboard shortcut. See [Imperative API](imperative-api).
 
