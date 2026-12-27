@@ -81,9 +81,8 @@
   "packageManager": "pnpm@10.30.3",
   "pnpm": {
     "overrides": {
-      "@rushstack/node-core-library>ajv": ">=8.18.0",
-      "@microsoft/api-extractor>lodash": ">=4.18.0",
-      "@microsoft/api-extractor>minimatch": ">=10.2.3"
+      "@microsoft/api-extractor>semver": "^7.8.6",
+      "@rushstack/node-core-library>semver": "^7.8.6"
     }
   }
 }
