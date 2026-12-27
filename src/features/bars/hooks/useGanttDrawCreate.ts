@@ -1,7 +1,7 @@
 import { Dayjs } from "dayjs";
 import { useEffect, useRef, useState } from "react";
 import { GanttBottomRowCell, GanttGeometry, GanttScaleKey } from "shared/types";
-import { useGanttStoreApi } from "shared/context";
+import { useGanttStore, useGanttStoreApi } from "shared/context";
 import { useLatestRef } from "shared/hooks/useLatestRef";
 import { armPointerGesture, suppressTouchScroll } from "shared/utils/pointerGesture";
 import { calculateDateOffsetPx, snapDrawnRange } from "features/timeline/utils/geometry";
@@ -59,13 +59,14 @@ export function useGanttDrawCreate({
   const cleanupRef = useRef<(() => void) | null>(null);
   const drewRef = useRef(false);
   const onTaskCreateRef = useLatestRef(onTaskCreate);
+  const selectedScale = useGanttStore((store) => store.selectedScale);
 
   useEffect(
     () => () => {
       pendingGestureRef.current?.();
       cleanupRef.current?.();
     },
-    []
+    [selectedScale]
   );
 
   const onDrawPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -143,6 +144,11 @@ export function useGanttDrawCreate({
       setGhost(null);
     };
 
+    const cancelDraw = () => {
+      drewRef.current = true;
+      endDraw();
+    };
+
     const handlePointerCancel = (cancelEvent: PointerEvent) => {
       if (cancelEvent.pointerId !== pointerId) return;
       endDraw();
@@ -151,8 +157,7 @@ export function useGanttDrawCreate({
     const handleKeyDown = (keyEvent: KeyboardEvent) => {
       if (keyEvent.key !== "Escape") return;
       keyEvent.preventDefault();
-      drewRef.current = true;
-      endDraw();
+      cancelDraw();
     };
 
     const handlePointerUp = (upEvent: PointerEvent) => {
@@ -166,7 +171,7 @@ export function useGanttDrawCreate({
       if (range) onTaskCreateRef.current?.(toDraft(range));
     };
 
-    cleanupRef.current = endDraw;
+    cleanupRef.current = cancelDraw;
     document.addEventListener("pointermove", handlePointerMove);
     document.addEventListener("pointerup", handlePointerUp);
     document.addEventListener("pointercancel", handlePointerCancel);

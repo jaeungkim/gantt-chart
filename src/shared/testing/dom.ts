@@ -53,4 +53,4 @@ export const click = (target: EventTarget, init: MouseEventInit = {}) =>
   dispatch(target, new MouseEvent("click", { bubbles: true, composed: true, ...init }));
 
 export const keydown = (key: string, target: EventTarget = document, init: KeyboardEventInit = {}) =>
-  dispatch(target, new KeyboardEvent("keydown", { key, bubbles: true, ...init }));
+  dispatch(target, new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }));

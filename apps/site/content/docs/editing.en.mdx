@@ -39,7 +39,7 @@ A completed edit sends the full next array once, after the chart has applied it.
 
 Date edits move in steps determined by the [timeline scale](timeline). They shift dates by whole steps rather than aligning them to midnight, so with a step of a day or more the time of day is kept. Resizing never shrinks a task below one drag step, so a task that is already shorter can only get longer.
 
-`Escape` does not cancel a move or resize; the edit commits when the pointer is released.
+The edit commits when the pointer is released. Press `Escape` to cancel it. A scale change during the drag cancels it too.
 
 With [hierarchy](task-list) enabled, moving a summary bar moves its descendants together. A descendant marked `readOnly` or `allowMove: false` moves too, so lock the summary to keep it in place. Its dates and progress come from its children, so those fields cannot be resized or edited directly.
 

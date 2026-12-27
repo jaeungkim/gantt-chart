@@ -61,6 +61,15 @@ describe('chart props', () => {
 describe('fullscreen', () => {
   const pressed = (host: Element) => byTestId(host, 'fullscreen-toggle').getAttribute('aria-pressed');
 
+  it('leaves an Escape to a drag that used it', async () => {
+    const host = await mount();
+    await click(byTestId(host, 'fullscreen-toggle'));
+    const drag = (event: Event) => event.preventDefault();
+    document.addEventListener('keydown', drag, { capture: true, once: true });
+    await keydown('Escape', document, { cancelable: true });
+    expect(pressed(host)).toBe('true');
+  });
+
   it('leaves an Escape to the open detail panel, and exits on the next one', async () => {
     const host = await mount();
     await click(byTestId(host, 'fullscreen-toggle'));

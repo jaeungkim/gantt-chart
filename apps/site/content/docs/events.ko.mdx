@@ -128,8 +128,8 @@ export function ProjectChart() {
   이벤트 대상에서 `data-task-id`를 읽어요.
 - 드래그 생애 주기 콜백은 없어요. `onDragStart`나 `onDragMove`, `onDragEnd`는 없고 `onTasksChange`는
   제스처가 끝날 때 호출돼요.
-- 스크롤 전환이나 두 번째 손가락으로 브라우저가 취소한 막대 드래그는 원래대로 돌아가고 콜백도 호출되지
-  않아요.
+- 취소한 막대 드래그는 원래대로 돌아가고 콜백도 호출되지 않아요. `Escape`나 배율 변경, 스크롤 전환, 두 번째
+  손가락이 드래그를 취소해요.
 
 ## 콜백 요약
 

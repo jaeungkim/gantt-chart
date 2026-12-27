@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
-import { act, createElement, type ComponentProps } from "react";
+import { act, createElement, createRef, type ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Gantt from "Gantt";
 import type { Task } from "core/types";
+import type { GanttHandle } from "props";
 import { GANTT_SCALE_CONFIG } from "shared/constants";
 import { TOUCH_LONG_PRESS_MS } from "shared/utils/pointerGesture";
-import { click, pointer, render } from "shared/testing/dom";
+import { click, keydown, pointer, render } from "shared/testing/dom";
 
 const STEP_PX = GANTT_SCALE_CONFIG.month.basePxPerDragStep;
 
@@ -342,6 +343,44 @@ describe("a bar unmounted mid-drag", () => {
     const remounted = gantt.bar("plan");
     expect(remounted.classList.contains("dragging")).toBe(false);
     expect(remounted.style.transform).toBe(restingTransform);
+  });
+});
+
+describe("Escape during a bar drag", () => {
+  it.each([2 * STEP_PX, 0])("after %ipx, puts the bar back, commits nothing, and leaves the open panel alone", async (dx) => {
+    const gantt = await mountGantt([task("plan", "2025-01-06", "2025-01-16")], { showDetail: true });
+    const el = gantt.bar("plan");
+    const restingTransform = el.style.transform;
+    await click(el);
+    const { middle } = edges(el);
+    await pointer("pointerdown", el, middle, 0);
+    await pointer("pointermove", document, middle + dx, 0);
+    await keydown("Escape");
+    expect(gantt.bar("plan").style.transform).toBe(restingTransform);
+
+    await pointer("pointerup", document, middle + dx, 0);
+    await click(el);
+    expect(gantt.onTasksChange).not.toHaveBeenCalled();
+    expect(gantt.onTaskClick).toHaveBeenCalledOnce();
+    expect(gantt.host.querySelector(".gantt-detail-open")).not.toBeNull();
+  });
+});
+
+describe("a scale change mid-drag", () => {
+  it.each([2 * STEP_PX, 0])("after %ipx, cancels the drag, as its distance was measured on the old scale", async (dx) => {
+    const ref = createRef<GanttHandle>();
+    const gantt = await mountGantt([task("plan", "2025-01-06", "2025-01-16")], { ref });
+    const el = gantt.bar("plan");
+    const { middle } = edges(el);
+    await pointer("pointerdown", el, middle, 0);
+    await pointer("pointermove", document, middle + dx, 0);
+    await act(async () => ref.current!.setScale("year"));
+    expect(gantt.bar("plan").classList.contains("dragging")).toBe(false);
+
+    await pointer("pointerup", document, middle + dx, 0);
+    await click(gantt.bar("plan"));
+    expect(gantt.onTasksChange).not.toHaveBeenCalled();
+    expect(gantt.onTaskClick).not.toHaveBeenCalled();
   });
 });
 
