@@ -58,8 +58,8 @@ function DetailInput({ value, commit, ...rest }: DetailInputProps) {
   const [draft, setDraft] = useDraft(value);
 
   const submit = () => {
-    if (draft !== value) commit(draft);
     setDraft(value);
+    if (draft !== value) commit(draft);
   };
 
   return (
