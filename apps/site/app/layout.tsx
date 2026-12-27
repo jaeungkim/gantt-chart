@@ -15,7 +15,6 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: '@jaeungkim/gantt-chart',
-    url: SITE,
     images: [{ url: '/og.png', width: 1200, height: 800 }],
   },
   twitter: {

@@ -8,6 +8,7 @@ import {
   type Task,
   type TaskTransformed,
 } from '@jaeungkim/gantt-chart';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEMO_ANCHOR, demoHolidays, demoTasks } from '@/components/demo/tasks';
 import {
@@ -106,7 +107,8 @@ export function PlaygroundView() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [click, setClick] = useState('-');
   const [mounts, setMounts] = useState(0);
-  useEffect(() => writeSettings(settings), [settings]);
+  const urlQuery = useSearchParams();
+  useEffect(() => writeSettings(settings), [settings, urlQuery]);
   useEffect(() => {
     if (!fullscreen) return;
     const close = (e: KeyboardEvent) => {
@@ -115,7 +117,10 @@ export function PlaygroundView() {
     document.addEventListener('keydown', close);
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const navbar = document.getElementById('nd-nav');
+    navbar?.setAttribute('inert', '');
     return () => {
+      navbar?.removeAttribute('inert');
       document.removeEventListener('keydown', close);
       document.body.style.overflow = previous;
     };
@@ -133,7 +138,7 @@ export function PlaygroundView() {
 
   const update = <K extends keyof Settings>(key: K, value: Settings[K]) => {
     setSettings((current) => ({ ...current, [key]: value }));
-    if (key === 'initialScrollTo' || key === 'controlledDetail') remount();
+    if (key === 'initialScrollTo' || key === 'controlledDetail' || key === 'showDetail') remount();
   };
 
   const reset = () => {
@@ -278,12 +283,8 @@ export function PlaygroundView() {
                 <button
                   type="button"
                   className={ACTION}
-                  title="getScrollElement().scrollTo({ left: 0 })"
-                  onClick={() =>
-                    ref.current
-                      ?.getScrollElement()
-                      ?.scrollTo({ left: 0, behavior: 'smooth' })
-                  }
+                  title={`scrollToDate('${FIXTURE_START}', { align: 'start' })`}
+                  onClick={() => ref.current?.scrollToDate(FIXTURE_START, { align: 'start' })}
                 >
                   Scroll to start
                 </button>
@@ -443,7 +444,7 @@ export function PlaygroundView() {
                   startDate: draft.startDate,
                   endDate: draft.endDate,
                   parentId: null,
-                  sequence: `${current.length + 1}`,
+                  sequence: `${current.filter((task) => task.parentId === null).length + 1}`,
                 },
               ]);
             }}

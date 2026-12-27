@@ -11,6 +11,8 @@ const Agentation =
     ? dynamic(() => import('agentation').then((m) => m.Agentation))
     : () => null;
 
+export const generateStaticParams = () => i18n.languages.map((lang) => ({ lang }));
+
 export default async function LangLayout({
   params,
   children,

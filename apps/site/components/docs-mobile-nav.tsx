@@ -1,9 +1,11 @@
 'use client';
 
 import { useNotebookLayout } from 'fumadocs-ui/layouts/notebook';
+import { useParams } from 'next/navigation';
 
 export function DocsMobileNav() {
   const { slots } = useNotebookLayout();
+  const { lang } = useParams();
   const SidebarTrigger = slots.sidebar.trigger;
 
   return (
@@ -21,7 +23,7 @@ export function DocsMobileNav() {
         >
           <path d="M4 6h16M4 12h16M4 18h16" />
         </svg>
-        Menu
+        {lang === 'ko' ? '메뉴' : 'Menu'}
       </SidebarTrigger>
     </header>
   );
