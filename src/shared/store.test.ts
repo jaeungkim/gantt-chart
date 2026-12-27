@@ -1,14 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Task } from 'shared/task';
 import type { GanttScaleKey } from 'shared/types';
 import dayjs from 'core/dates';
 import { createGanttStore } from './store';
-
-let store: ReturnType<typeof createGanttStore>;
-
-beforeEach(() => {
-  store = createGanttStore();
-});
 
 describe('defaultScale seed', () => {
   it('starts at month when no scale is given', () => {
@@ -26,38 +20,6 @@ describe('defaultScale seed', () => {
       ).toBe('month');
     }
   });
-
-  it('skips a redundant set so subscribers do not re-run', () => {
-    const store = createGanttStore('week');
-    const before = store.getState();
-
-    store.getState().setSelectedScale('week');
-    expect(store.getState()).toBe(before);
-
-    store.getState().setSelectedScale('day');
-    expect(store.getState().selectedScale).toBe('day');
-  });
-});
-
-describe('setRawTasks', () => {
-  it('accepts an empty array so the chart can be cleared', () => {
-    store.setState({
-      rawTasks: [
-        {
-          id: 'a',
-          name: 'a',
-          startDate: '2025-01-01',
-          endDate: '2025-01-02',
-          parentId: null,
-          sequence: '1',
-        },
-      ],
-    });
-
-    store.getState().setRawTasks([]);
-
-    expect(store.getState().rawTasks).toEqual([]);
-  });
 });
 
 describe('syncTasksFromProps', () => {
@@ -73,7 +35,7 @@ describe('syncTasksFromProps', () => {
   it('ignores a prop echo of what the chart already has', () => {
     const store = createGanttStore();
     const tasks = [task('a', '2026-06-01')];
-    store.getState().setRawTasks(tasks);
+    store.setState({ rawTasks: tasks });
 
     const before = store.getState();
     store.getState().syncTasksFromProps(tasks.map((t) => ({ ...t })));
@@ -83,7 +45,7 @@ describe('syncTasksFromProps', () => {
 
   it('applies data the host really replaced', () => {
     const store = createGanttStore();
-    store.getState().setRawTasks([task('a', '2026-06-01')]);
+    store.setState({ rawTasks: [task('a', '2026-06-01')] });
     store.getState().syncTasksFromProps([task('fresh', '2026-07-01')]);
 
     expect(store.getState().rawTasks.map((t) => t.id)).toEqual(['fresh']);
@@ -97,7 +59,7 @@ describe('syncTasksFromProps', () => {
 
     for (const odd of [looped, bigint]) {
       const store = createGanttStore();
-      store.getState().setRawTasks([odd]);
+      store.setState({ rawTasks: [odd] });
       store.getState().syncTasksFromProps([{ ...odd }]);
       expect(store.getState().rawTasks[0]).not.toBe(odd);
     }
@@ -118,11 +80,11 @@ describe('clearAllDragOffsets', () => {
 
   it('keeps every offset of an in-flight summary drag, and drops the rest', () => {
     const store = createGanttStore();
-    store.getState().setRawTasks(raw);
-    store.getState().setBarDrag({
+    store.setState({ rawTasks: raw });
+    store.setState({ barDrag: {
       task: { ...raw[0], barLeft: 0, barWidth: 100, depth: 0, order: 0, originalOrder: 0, isSummary: true },
       mode: 'bar',
-    });
+    } });
     store.getState().setDragOffsets({ phase: offset, a: offset, b: offset, other: offset });
 
     store.getState().clearAllDragOffsets();
@@ -132,7 +94,7 @@ describe('clearAllDragOffsets', () => {
 
   it('drops every offset once no drag is in flight', () => {
     const store = createGanttStore();
-    store.getState().setRawTasks(raw);
+    store.setState({ rawTasks: raw });
     store.getState().setDragOffsets({ phase: offset, a: offset });
 
     store.getState().clearAllDragOffsets();
@@ -146,8 +108,8 @@ describe('per-instance isolation', () => {
     const a = createGanttStore();
     const b = createGanttStore();
 
-    a.getState().setSelectedScale('week');
-    a.getState().setRawTasks([
+    a.setState({ selectedScale: 'week' });
+    a.setState({ rawTasks: [
       {
         id: 'a1',
         name: 'a1',
@@ -156,7 +118,7 @@ describe('per-instance isolation', () => {
         parentId: null,
         sequence: '1',
       },
-    ]);
+    ] });
     a.getState().setDragOffsets({
       a1: {
         offsetX: 12,
@@ -170,7 +132,7 @@ describe('per-instance isolation', () => {
     expect(b.getState().rawTasks).toEqual([]);
     expect(b.getState().dragOffsets).toEqual({});
 
-    b.getState().setSelectedScale('day');
+    b.setState({ selectedScale: 'day' });
     expect(a.getState().selectedScale).toBe('week');
   });
 });

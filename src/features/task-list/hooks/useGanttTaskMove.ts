@@ -37,7 +37,7 @@ export function useGanttTaskMove({
       const result = moveTask(storeApi.getState().rawTasks, move, options);
       if (!result || onTaskMove?.(result.change) === false) return;
 
-      storeApi.getState().setRawTasks(result.tasks);
+      storeApi.setState({ rawTasks: result.tasks });
       onTasksChange?.(result.tasks);
 
       if (move.toParentId) onExpand(move.toParentId);

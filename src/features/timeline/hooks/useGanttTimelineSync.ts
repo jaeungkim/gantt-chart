@@ -1,6 +1,6 @@
 import { RefObject, useCallback, useLayoutEffect, useRef } from "react";
 import { useLatestRef } from "shared/hooks/useLatestRef";
-import { useGanttStore } from "shared/context";
+import { useGanttStoreApi } from "shared/context";
 import { GanttBottomRowCell, GanttRangeExtension, GanttScaleKey, GanttVisibleRange } from "shared/types";
 import { Task } from "shared/task";
 import { calculateDateOffsetPx, computeTimelineData, originShiftPx } from "features/timeline/utils/geometry";
@@ -34,10 +34,7 @@ export function useGanttTimelineSync({
   const cellsRef = useLatestRef(bottomRowCells);
   const syncWindowRef = useLatestRef(syncWindow);
 
-  const setBottomRowCells = useGanttStore((store) => store.setBottomRowCells);
-  const setTransformedTasks = useGanttStore((store) => store.setTransformedTasks);
-  const clearAllDragOffsets = useGanttStore((store) => store.clearAllDragOffsets);
-  const setSelectedScale = useGanttStore((store) => store.setSelectedScale);
+  const storeApi = useGanttStoreApi();
 
   const prevCellsRef = useRef<GanttBottomRowCell[]>([]);
   const prevScaleRef = useRef(selectedScale);
@@ -61,19 +58,9 @@ export function useGanttTimelineSync({
     prevCellsRef.current = bottomCells;
     prevScaleRef.current = selectedScale;
 
-    setBottomRowCells(bottomCells);
-    setTransformedTasks(transformedTasks);
-    clearAllDragOffsets();
-  }, [
-    rawTasks,
-    selectedScale,
-    visibleRange,
-    hierarchy,
-    extension,
-    setBottomRowCells,
-    setTransformedTasks,
-    clearAllDragOffsets,
-  ]);
+    storeApi.setState({ bottomRowCells: bottomCells, transformedTasks });
+    storeApi.getState().clearAllDragOffsets();
+  }, [rawTasks, selectedScale, visibleRange, hierarchy, extension, storeApi]);
 
   useLayoutEffect(() => {
     const scrollEl = scrollRef.current;
@@ -116,8 +103,8 @@ export function useGanttTimelineSync({
       }
 
       pendingAnchorRef.current = anchor;
-      setSelectedScale(scale);
+      storeApi.getState().setSelectedScale(scale);
     },
-    [setSelectedScale, scrollRef, scaleRef, cellsRef]
+    [storeApi, scrollRef, scaleRef, cellsRef]
   );
 }

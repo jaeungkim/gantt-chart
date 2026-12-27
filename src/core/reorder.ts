@@ -42,11 +42,6 @@ export interface GanttMoveOptions {
   canReorder?: (task: Task) => boolean;
 }
 
-interface TaskOrder {
-  parentOf: ReadonlyMap<string, string | null>;
-  childrenOf: (parentId: string | null) => readonly string[];
-}
-
 function parseSequence(sequence: string): number[] {
   return sequence.split(".").map(Number);
 }
@@ -73,73 +68,34 @@ export function sortTasksBySequence<T extends Pick<Task, "sequence">>(
   });
 }
 
-interface Forest {
-  children: Map<string, string[]>;
-  parentOf: Map<string, string | null>;
-}
+export function buildTaskOrder(tasks: Task[], hierarchy: boolean): TaskTree {
+  const sorted = sortTasksBySequence(tasks);
+  if (hierarchy) return buildTaskTree(sorted);
 
-const ROOT = "";
-
-function buildForest(
-  sorted: Task[],
-  hierarchy: boolean,
-  tree?: TaskTree
-): Forest {
-  const parentOf = new Map<string, string | null>();
-  const children = new Map<string, string[]>();
-
-  if (hierarchy) {
-    for (const [id, parent] of (tree ?? buildTaskTree(sorted)).parentOf) {
-      parentOf.set(id, parent);
-    }
-  } else {
-    const idBySequence = new Map<string, string>();
-    for (const task of sorted) {
-      if (!idBySequence.has(task.sequence)) {
-        idBySequence.set(task.sequence, task.id);
-      }
-    }
-    for (const task of sorted) {
-      const cut = task.sequence.lastIndexOf(".");
-      const prefix = cut === -1 ? null : task.sequence.slice(0, cut);
-      const parentId = prefix ? (idBySequence.get(prefix) ?? null) : null;
-      parentOf.set(task.id, parentId === task.id ? null : parentId);
-    }
+  const idBySequence = new Map<string, string>();
+  for (const { id, sequence } of sorted) {
+    if (!idBySequence.has(sequence)) idBySequence.set(sequence, id);
   }
-
-  for (const task of sorted) {
-    const key = parentOf.get(task.id) ?? ROOT;
-    const siblings = children.get(key);
-    if (siblings) siblings.push(task.id);
-    else children.set(key, [task.id]);
-  }
-
-  return { children, parentOf };
-}
-
-const NO_IDS: readonly string[] = [];
-
-export function buildTaskOrder(tasks: Task[], hierarchy: boolean): TaskOrder {
-  const { children, parentOf } = buildForest(
-    sortTasksBySequence(tasks),
-    hierarchy
+  return buildTaskTree(
+    sorted.map(({ id, sequence }) => {
+      const prefix = sequence.slice(0, Math.max(0, sequence.lastIndexOf(".")));
+      return { id, parentId: (prefix && idBySequence.get(prefix)) || null };
+    })
   );
-
-  return {
-    parentOf,
-    childrenOf: (parentId) => children.get(parentId ?? ROOT) ?? NO_IDS,
-  };
 }
+
+export const childrenOf = (tree: TaskTree, parentId: string | null): string[] =>
+  parentId ? (tree.childIds.get(parentId) ?? []) : tree.rootIds;
 
 export function moveForDrop(
-  order: TaskOrder,
+  order: TaskTree,
   taskId: string,
   targetId: string,
   mode: GanttDropMode
 ): GanttTaskMove {
   const toParentId =
     mode === "child" ? targetId : (order.parentOf.get(targetId) ?? null);
-  const siblings = order.childrenOf(toParentId);
+  const siblings = childrenOf(order, toParentId);
 
   const slot =
     mode === "child"
@@ -169,21 +125,19 @@ export function validateMove(
 
   if (options.canReorder && !options.canReorder(task)) return "read-only";
 
-  const sorted = sortTasksBySequence(tasks);
-  const tree = options.hierarchy ? buildTaskTree(sorted) : undefined;
-  const { children, parentOf } = buildForest(sorted, options.hierarchy, tree);
-  const fromParentId = parentOf.get(task.id) ?? null;
+  const tree = buildTaskOrder(tasks, options.hierarchy);
+  const fromParentId = tree.parentOf.get(task.id) ?? null;
 
   if (!options.hierarchy && move.toParentId !== fromParentId) {
     return "reparent-disabled";
   }
 
   if (options.hierarchy && move.toParentId) {
-    const subtree = new Set(collectSubtreeIds(sorted, task.id, tree));
-    if (subtree.has(move.toParentId)) return "cycle";
+    const subtree = collectSubtreeIds(tasks, task.id, tree);
+    if (subtree.includes(move.toParentId)) return "cycle";
   }
 
-  const siblings = children.get(fromParentId ?? ROOT) ?? [];
+  const siblings = childrenOf(tree, fromParentId);
   const fromIndex = siblings.indexOf(task.id);
   if (
     move.toParentId === fromParentId &&
@@ -208,32 +162,25 @@ export function moveTask(
 } | null {
   if (validateMove(tasks, move, options)) return null;
 
-  const sorted = sortTasksBySequence(tasks);
-  const { children, parentOf } = buildForest(sorted, options.hierarchy);
-  const fromParentId = parentOf.get(move.taskId) ?? null;
+  const tree = buildTaskOrder(tasks, options.hierarchy);
+  const fromParentId = tree.parentOf.get(move.taskId) ?? null;
 
-  const fromKey = fromParentId ?? ROOT;
-  const toKey = move.toParentId ?? ROOT;
-
-  const fromSiblings = children.get(fromKey) ?? [];
+  const fromSiblings = childrenOf(tree, fromParentId);
   const fromIndex = fromSiblings.indexOf(move.taskId);
   fromSiblings.splice(fromIndex, 1);
 
-  const toSiblings = children.get(toKey) ?? [];
+  const toSiblings = childrenOf(tree, move.toParentId);
   const toIndex = clampIndex(move.toIndex, toSiblings.length);
   toSiblings.splice(toIndex, 0, move.taskId);
-  children.set(toKey, toSiblings);
+  if (move.toParentId) tree.childIds.set(move.toParentId, toSiblings);
 
   const sequenceOf = new Map<string, string>();
-  const walk = (key: string, prefix: string) => {
-    const ids = children.get(key) ?? [];
+  const walk = (ids: string[], prefix: string) =>
     ids.forEach((id, index) => {
-      const sequence = prefix ? `${prefix}.${index + 1}` : `${index + 1}`;
-      sequenceOf.set(id, sequence);
-      walk(id, sequence);
+      sequenceOf.set(id, `${prefix}${index + 1}`);
+      walk(childrenOf(tree, id), `${prefix}${index + 1}.`);
     });
-  };
-  walk(ROOT, "");
+  walk(tree.rootIds, "");
 
   const nextTasks = tasks.map((task) => {
     const sequence = sequenceOf.get(task.id) ?? task.sequence;

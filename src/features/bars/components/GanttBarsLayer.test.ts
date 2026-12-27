@@ -177,7 +177,7 @@ describe("a bar mid-drag stays mounted", () => {
   function renderDragging(virtualItems: VirtualItem[], dragged: TaskTransformed[]) {
     return renderLayer(rows, virtualItems, isBarVisible, (store) => {
       if (!dragged.length) return;
-      store.getState().setBarDrag({ task: dragged[0], mode: "bar" });
+      store.setState({ barDrag: { task: dragged[0], mode: "bar" } });
       store
         .getState()
         .setDragOffsets(
@@ -233,7 +233,7 @@ describe("lane neighbours keep their own edges", () => {
   it("lifts the bar under the mouse above its lane neighbour, so its finish dot stays reachable", () => {
     const lane = { id: "a+b", depth: 0, tasks: [task("a", 1, 666, 54), task("b", 1, 720)] };
     const html = renderLayer([lane], rowWindow(0, 0), () => true, (store) =>
-      store.getState().setHoveredTaskId("a")
+      store.setState({ hoveredTaskId: "a" })
     );
     const classes = (id: string) =>
       html.split(`data-task-id="${id}"`)[1].match(/class="([^"]*)"/)?.[1] ?? "";

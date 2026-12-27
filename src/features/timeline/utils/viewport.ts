@@ -3,41 +3,29 @@ import { GanttRangeExtension, GanttScaleKey } from 'shared/types';
 
 export const SCALE_LADDER = Object.keys(GANTT_SCALE_CONFIG) as GanttScaleKey[];
 
-const MS_PER_UNIT: Record<'minute' | 'hour' | 'day' | 'week', number> = {
-  minute: 60_000,
-  hour: 3_600_000,
-  day: 86_400_000,
-  week: 604_800_000,
-};
+const MS_PER_UNIT = { hour: 3_600_000, day: 86_400_000 };
 
-export function pxPerMs(scale: GanttScaleKey): number {
+export function msPerPx(scale: GanttScaleKey): number {
   const { basePxPerDragStep, dragStepUnit, dragStepAmount } =
     GANTT_SCALE_CONFIG[scale];
-  return basePxPerDragStep / (dragStepAmount * MS_PER_UNIT[dragStepUnit]);
+  return (dragStepAmount * MS_PER_UNIT[dragStepUnit]) / basePxPerDragStep;
 }
 
 export function stepScale(
   scale: GanttScaleKey,
   direction: number
 ): GanttScaleKey {
-  const index = SCALE_LADDER.indexOf(scale);
-  if (index === -1) return scale;
-
-  const next = Math.min(
-    SCALE_LADDER.length - 1,
-    Math.max(0, index + direction)
-  );
-  return SCALE_LADDER[next];
+  return SCALE_LADDER[SCALE_LADDER.indexOf(scale) + direction] ?? scale;
 }
 
 export function fitScale(
   durationMs: number,
   viewportPx: number
 ): GanttScaleKey {
-  for (const scale of SCALE_LADDER) {
-    if (durationMs * pxPerMs(scale) <= viewportPx) return scale;
-  }
-  return SCALE_LADDER[SCALE_LADDER.length - 1];
+  return (
+    SCALE_LADDER.find((scale) => durationMs / msPerPx(scale) <= viewportPx) ??
+    SCALE_LADDER[SCALE_LADDER.length - 1]
+  );
 }
 
 const ZOOM_DELTA_THRESHOLD = 24;

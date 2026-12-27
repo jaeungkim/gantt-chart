@@ -53,20 +53,10 @@ export interface GanttState {
   hoveredTaskId: string | null;
 
   setSelectedScale: (scale: GanttScaleKey) => void;
-  setBarDrag: (barDrag: GanttState["barDrag"]) => void;
-  setSelectedTaskId: (taskId: string | null) => void;
-  setHoveredTaskId: (taskId: string | null) => void;
-  setRawTasks: (rawTasks: Task[]) => void;
   syncTasksFromProps: (rawTasks: Task[]) => void;
-  setBottomRowCells: (cells: GanttBottomRowCell[]) => void;
-  setTransformedTasks: (tasks: TaskTransformed[]) => void;
-  setRowTasks: (tasks: TaskTransformed[]) => void;
   setDragOffsets: (offsets: Record<string, GanttDragOffset>) => void;
   clearDragOffsets: (ids: string[]) => void;
   clearAllDragOffsets: () => void;
-  setLinkDraft: (draft: GanttLinkDraft | null) => void;
-  setReorderDraft: (draft: GanttReorderDraft | null) => void;
-  setSelectedDependency: (dependency: GanttDependencyRef | null) => void;
 }
 
 export type GanttStoreApi = ReturnType<typeof createGanttStore>;
@@ -99,33 +89,10 @@ export function createGanttStore(initialScale: GanttScaleKey = "month") {
     selectedTaskId: null,
     hoveredTaskId: null,
 
-    setBarDrag: (barDrag) => set({ barDrag }),
-
-    setLinkDraft: (draft) => set({ linkDraft: draft }),
-
-    setReorderDraft: (draft) => set({ reorderDraft: draft }),
-
-    setSelectedDependency: (dependency) =>
-      set((state) =>
-        state.selectedDependency?.sourceId === dependency?.sourceId &&
-        state.selectedDependency?.targetId === dependency?.targetId
-          ? state
-          : { selectedDependency: dependency }
-      ),
-
-    setSelectedTaskId: (taskId) => set({ selectedTaskId: taskId }),
-
-    setHoveredTaskId: (taskId) => {
-      if (get().hoveredTaskId === taskId) return;
-      set({ hoveredTaskId: taskId });
-    },
-
     setSelectedScale: (scale) => {
       if (get().selectedScale === scale) return;
       set({ selectedScale: scale, selectedDependency: null });
     },
-
-    setRawTasks: (raw) => set({ rawTasks: raw }),
 
     syncTasksFromProps: (raw) =>
       set((state) =>
@@ -133,10 +100,6 @@ export function createGanttStore(initialScale: GanttScaleKey = "month") {
           ? state
           : { rawTasks: raw }
       ),
-
-    setBottomRowCells: (cells) => set({ bottomRowCells: cells }),
-    setTransformedTasks: (tasks) => set({ transformedTasks: tasks }),
-    setRowTasks: (tasks) => set({ rowTasks: tasks }),
 
     setDragOffsets: (offsets) =>
       set((state) => ({

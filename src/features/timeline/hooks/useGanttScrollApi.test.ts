@@ -138,12 +138,10 @@ describe("scroll animation", () => {
     }));
     const start = dayjs().startOf("day").subtract(10, "week");
     const store = createGanttStore("month");
-    store.getState().setBottomRowCells(
-      Array.from({ length: 20 }, (_, i) => ({
+    store.setState({ bottomRowCells: Array.from({ length: 20 }, (_, i) => ({
         startDate: start.add(i, "week"),
         widthPx: 100,
-      }))
-    );
+      })) });
     const box = scrollBox(600);
     const api = mountApi(box, store);
 
@@ -248,7 +246,7 @@ describe("a scroll call in the same tick as a scale change", () => {
 
   function mount() {
     const store = createGanttStore("month");
-    store.getState().setRawTasks(tasks);
+    store.setState({ rawTasks: tasks });
     const box = animatedBox();
     let api!: GanttScrollApi;
 
@@ -345,7 +343,7 @@ describe("a scroll call in the same tick as a scale change", () => {
     const { store, box, api } = mount();
     const kept = api();
 
-    store.getState().setRawTasks([...tasks]);
+    store.setState({ rawTasks: [...tasks] });
     await settle(box);
     kept.scrollToDate("2026-07-20", { smooth: false });
     await settle(box);

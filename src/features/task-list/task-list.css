@@ -84,7 +84,8 @@
   text-overflow: ellipsis;
 }
 
-.gantt-grid-expander {
+.gantt-grid-expander,
+.gantt-grid-grip {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -125,24 +126,13 @@
   transform: rotate(90deg);
 }
 
-.gantt-grid-expander-spacer {
+.gantt-grid-expander-spacer,
+.gantt-grid-grip-spacer {
   flex: none;
   width: 20px;
 }
 
 .gantt-grid-grip {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-right: 4px;
-  padding: 0;
-  color: var(--gantt-muted-foreground);
-  background: transparent;
-  border: none;
-  border-radius: 3px;
   opacity: 0;
   cursor: grab;
   transition: opacity var(--gantt-transition-fast);
@@ -161,11 +151,6 @@
   width: 12px;
   height: 12px;
   fill: currentColor;
-}
-
-.gantt-grid-grip-spacer {
-  flex: none;
-  width: 20px;
 }
 
 .gantt-grid-drop {

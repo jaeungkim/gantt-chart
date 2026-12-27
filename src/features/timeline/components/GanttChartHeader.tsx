@@ -1,33 +1,28 @@
 import { useMemo } from "react";
 import {
   GanttBottomRowCell,
+  GanttFormatters,
   GanttLocaleOptions,
   GanttScaleKey,
 } from "shared/types";
 import type { GanttVirtualization } from "features/timeline/types";
-import { resolveFormatters } from "shared/utils/i18n";
 import { createTopHeaderGroups } from "features/timeline/utils/geometry";
 
 interface GanttChartHeaderProps {
   bottomRowCells: GanttBottomRowCell[];
   selectedScale: GanttScaleKey;
-  width: number;
   virtual: GanttVirtualization;
+  formatters: GanttFormatters;
   localeOptions?: GanttLocaleOptions;
 }
 
 function GanttChartHeader({
   bottomRowCells,
   selectedScale,
-  width,
   virtual,
+  formatters,
   localeOptions,
 }: GanttChartHeaderProps) {
-  const formatters = useMemo(
-    () => resolveFormatters(selectedScale, localeOptions),
-    [selectedScale, localeOptions]
-  );
-
   const { virtualCells, leadingCellPx } = virtual;
 
   const topGroups = useMemo(
@@ -36,7 +31,7 @@ function GanttChartHeader({
   );
 
   return (
-    <header className="gantt-header" style={{ width: `${width}px` }}>
+    <header className="gantt-header">
       <div className="gantt-header-content">
         <div className="gantt-top-header">
           <div className="gantt-top-groups">

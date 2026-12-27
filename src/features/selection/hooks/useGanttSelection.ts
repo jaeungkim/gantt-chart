@@ -15,7 +15,7 @@ export function useGanttSelection({
   const enabled = selectable ?? onTaskSelect !== undefined;
 
   useLayoutEffect(() => {
-    if (!enabled) storeApi.getState().setSelectedTaskId(null);
+    if (!enabled) storeApi.setState({ selectedTaskId: null });
   }, [enabled, storeApi]);
 
   return useCallback(
@@ -25,7 +25,7 @@ export function useGanttSelection({
       const nextId = task?.id ?? null;
       if (storeApi.getState().selectedTaskId === nextId) return;
 
-      storeApi.getState().setSelectedTaskId(nextId);
+      storeApi.setState({ selectedTaskId: nextId });
       onTaskSelect?.(task);
     },
     [enabled, onTaskSelect, storeApi]

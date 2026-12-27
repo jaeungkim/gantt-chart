@@ -10,10 +10,10 @@ import {
   GanttTheme,
   Holiday,
 } from "shared/types";
-import { Task, TaskTransformed } from "shared/task";
+import { GanttInteractionConfig, Task, TaskTransformed } from "shared/task";
 
 /** Props of `ReactGanttChart`, every one optional. See https://gantt.jaeungkim.com/docs/ref/props */
-export interface GanttProps {
+export interface GanttProps extends GanttInteractionConfig {
   /** Task data (default `[]`). Applied only when its contents change, so a new array with equal contents is ignored. */
   tasks?: Task[];
   /** Called with the whole updated array after every committed edit, which the chart has already applied. */
@@ -46,18 +46,6 @@ export interface GanttProps {
   holidays?: (string | Holiday)[];
   /** Scrolls once, unanimated, to `"today"` or a date string as soon as the timeline renders; it never scrolls again. */
   initialScrollTo?: "today" | string;
-  /** Blocks every edit on every task (default false). Any `allowX` flag or a task's own `readOnly` beats it, and it never blocks reordering. */
-  readOnly?: boolean;
-  /** Allows dragging bars along the timeline (default `!readOnly`). A task's own `allowMove` or `readOnly` wins. */
-  allowMove?: boolean;
-  /** Allows resizing bars by an edge and editing dates in the detail panel (default `!readOnly`). Summary bars never resize. */
-  allowResize?: boolean;
-  /** Makes the detail panel's progress field editable (default `!readOnly`). A summary row's progress never is. */
-  allowProgressChange?: boolean;
-  /** Earliest date (ISO string) any bar may be dragged or edited to. A task's own `minDate` wins. */
-  minDate?: string;
-  /** Latest date (ISO string) any bar may be dragged or edited to. A task's own `maxDate` wins. */
-  maxDate?: string;
   /** Pins the timeline's start to this ISO date instead of fitting the tasks; `infiniteScroll` then never extends that side. */
   visibleStart?: string;
   /** Pins the timeline's end to this ISO date instead of fitting the tasks; `infiniteScroll` then never extends that side. */
@@ -80,14 +68,6 @@ export interface GanttProps {
   defaultCollapsedIds?: string[];
   /** Called with the new collapsed ids on every change, controlled or not. Dropping a row into a collapsed parent expands it too. */
   onCollapsedChange?: (collapsedIds: string[]) => void;
-  /** Allows drawing dependencies from a bar's link handles (default `!readOnly`). The task at each end must allow it. */
-  allowLinkCreate?: boolean;
-  /** Allows selecting and deleting dependency arrows (default `!readOnly`). The successor task's flags decide per arrow. */
-  allowLinkDelete?: boolean;
-  /** Allows the "Add task" button, `addTask()` and drawing below the last row (default `!readOnly`). Nothing happens without `onTaskCreate`. */
-  allowTaskCreate?: boolean;
-  /** Lets task-list rows be dragged to a new position or parent (default false). A move rewrites `sequence`, and `parentId` on a re-parent. */
-  allowReorder?: boolean;
   /** Called with a drawn link before it is applied. Return `false` to reject it; self-links, duplicates and cycles never reach it. */
   onDependencyCreate?: (change: GanttDependencyChange) => boolean | void;
   /** Called with the arrow being deleted before it is removed. Return `false` to keep it. */

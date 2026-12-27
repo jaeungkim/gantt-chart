@@ -67,7 +67,7 @@
   transform: translate(-50%, 10px);
 }
 
-.gantt-link-menu button {
+.gantt-link-menu .gantt-link-menu-delete {
   min-width: 30px;
   height: 24px;
   padding: 0 6px;
@@ -76,20 +76,10 @@
   background: transparent;
   color: var(--gantt-muted-foreground);
   font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-}
-
-.gantt-link-menu button:hover {
-  background: var(--gantt-muted);
-  color: var(--gantt-foreground);
-}
-
-.gantt-link-menu .gantt-link-menu-delete {
   font-size: 15px;
   font-weight: 400;
+  letter-spacing: 0.04em;
+  cursor: pointer;
 }
 
 .gantt-link-menu .gantt-link-menu-delete:hover {

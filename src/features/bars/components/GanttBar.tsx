@@ -67,7 +67,6 @@ export default function GanttBar({
   const pointerXRef = useRef(0);
 
   const storeApi = useGanttStoreApi();
-  const setHoveredTaskId = useGanttStore((store) => store.setHoveredTaskId);
   const hoverCardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cancelHoverCard = useCallback(() => {
@@ -81,7 +80,7 @@ export default function GanttBar({
     return () => {
       cancelHoverCard();
       if (storeApi.getState().hoveredTaskId === taskId) {
-        storeApi.getState().setHoveredTaskId(null);
+        storeApi.setState({ hoveredTaskId: null });
       }
     };
   }, [currentTask.id, cancelHoverCard, storeApi]);
@@ -192,7 +191,7 @@ export default function GanttBar({
       onMouseMove={handleMouseMove}
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;
-        setHoveredTaskId(currentTask.id);
+        storeApi.setState({ hoveredTaskId: currentTask.id });
         pointerXRef.current = e.clientX;
         cancelHoverCard();
         hoverCardTimer.current = setTimeout(
@@ -201,7 +200,7 @@ export default function GanttBar({
         );
       }}
       onPointerLeave={() => {
-        setHoveredTaskId(null);
+        storeApi.setState({ hoveredTaskId: null });
         setAtResizeEdge(false);
         cancelHoverCard();
         setHovered(false);

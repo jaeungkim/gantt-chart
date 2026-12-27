@@ -11,15 +11,19 @@
   pointer-events: auto;
 }
 
-.gantt-holiday-cell {
+.gantt-holiday-cell,
+.gantt-drag-cell {
   position: absolute;
   top: 44px;
   height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
   background: var(--gantt-muted);
+}
+
+.gantt-holiday-cell {
+  overflow: hidden;
   opacity: 0;
   pointer-events: none;
   transition: opacity 90ms ease-out;
@@ -30,8 +34,10 @@
   opacity: 1;
 }
 
-.gantt-holiday-cell > span {
+.gantt-holiday-cell > span,
+.gantt-drag-cell > span {
   padding: 0 6px;
+  background: var(--gantt-muted);
   color: var(--gantt-foreground);
   font-family: inherit;
   font-size: 11px;
@@ -39,6 +45,9 @@
   line-height: 28px;
   letter-spacing: 0.01em;
   white-space: nowrap;
+}
+
+.gantt-holiday-cell > span {
   overflow: hidden;
   text-overflow: ellipsis;
 }

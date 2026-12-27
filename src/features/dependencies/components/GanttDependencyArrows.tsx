@@ -89,8 +89,7 @@ export default function GanttDependencyArrows({
     );
 
   const deleteSelected = () => {
-    const { rawTasks, selectedDependency, setRawTasks, setSelectedDependency } =
-      storeApi.getState();
+    const { rawTasks, selectedDependency } = storeApi.getState();
     if (!selectedDependency) return;
 
     const { sourceId, targetId } = selectedDependency;
@@ -109,9 +108,8 @@ export default function GanttDependencyArrows({
     };
     if (onDependencyDelete?.(change) === false) return;
 
-    setSelectedDependency(null);
     const updatedTasks = removeDependency(rawTasks, targetId, sourceId);
-    setRawTasks(updatedTasks);
+    storeApi.setState({ selectedDependency: null, rawTasks: updatedTasks });
     onTasksChange?.(updatedTasks);
   };
 
@@ -122,7 +120,7 @@ export default function GanttDependencyArrows({
       const path = event.composedPath();
       const own = [arrowsRef.current, menuRef.current];
       if (own.some((node) => node && path.includes(node))) return;
-      storeApi.getState().setSelectedDependency(null);
+      storeApi.setState({ selectedDependency: null });
     };
 
     const root = arrowsRef.current?.getRootNode() ?? document;
@@ -134,7 +132,7 @@ export default function GanttDependencyArrows({
     const clearOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
-      storeApi.getState().setSelectedDependency(null);
+      storeApi.setState({ selectedDependency: null });
     };
 
     root.addEventListener("pointerdown", clearSelection, true);
@@ -208,9 +206,8 @@ export default function GanttDependencyArrows({
                       y: event.clientY - rect.top,
                       below: event.clientY - viewTop < HEADER_HEIGHT + MENU_FLIP_Y,
                     });
-                    storeApi.getState().setSelectedDependency({
-                      sourceId: dep.sourceId,
-                      targetId: dep.targetId,
+                    storeApi.setState({
+                      selectedDependency: { sourceId: dep.sourceId, targetId: dep.targetId },
                     });
                   }}
                 />

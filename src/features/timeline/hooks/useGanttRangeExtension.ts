@@ -32,11 +32,7 @@ export function useGanttRangeExtension({
   const active =
     extension.scale === selectedScale ? extension.value : NO_RANGE_EXTENSION;
 
-  const scaleRef = useLatestRef(selectedScale);
-  const cellsRef = useLatestRef(bottomRowCells);
-  const totalWidthRef = useLatestRef(totalWidth);
-  const insetRef = useLatestRef(viewportInsetPx);
-  const activeRef = useLatestRef(active);
+  const latestRef = useLatestRef({ selectedScale, bottomRowCells, totalWidth, viewportInsetPx, active });
 
   useEffect(() => {
     if (!enabled) return;
@@ -45,39 +41,28 @@ export function useGanttRangeExtension({
     if (!scrollEl) return;
 
     const checkEdges = () => {
-      const cells = cellsRef.current;
-      const totalPx = totalWidthRef.current;
-      if (!cells.length || totalPx <= 0) return;
+      const latest = latestRef.current;
+      const tickCount = latest.bottomRowCells.length;
+      if (!tickCount || latest.totalWidth <= 0) return;
 
       const next = extendRangeForScroll({
-        current: activeRef.current,
+        current: latest.active,
         scrollLeft: scrollEl.scrollLeft,
-        viewportPx: scrollEl.clientWidth - insetRef.current,
-        totalPx,
-        pxPerTick: totalPx / cells.length,
+        viewportPx: scrollEl.clientWidth - latest.viewportInsetPx,
+        totalPx: latest.totalWidth,
+        pxPerTick: latest.totalWidth / tickCount,
         canExtend: { before: !pinnedStart, after: !pinnedEnd },
       });
       if (!next) return;
 
-      activeRef.current = next;
-      setExtension({ scale: scaleRef.current, value: next });
+      latest.active = next;
+      setExtension({ scale: latest.selectedScale, value: next });
     };
 
     checkEdges();
     scrollEl.addEventListener("scroll", checkEdges, { passive: true });
     return () => scrollEl.removeEventListener("scroll", checkEdges);
-  }, [
-    enabled,
-    bottomRowCells,
-    pinnedStart,
-    pinnedEnd,
-    scrollRef,
-    cellsRef,
-    totalWidthRef,
-    activeRef,
-    insetRef,
-    scaleRef,
-  ]);
+  }, [enabled, bottomRowCells, pinnedStart, pinnedEnd, scrollRef, latestRef]);
 
   return active;
 }

@@ -13,7 +13,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Gantt from 'Gantt';
 import type { Task } from 'core/types';
 import { click, render } from 'shared/testing/dom';
-import { resolveDetailState } from './useGanttDetail';
 
 type GanttProps = ComponentProps<typeof Gantt>;
 type GanttHandle = ComponentRef<typeof Gantt>;
@@ -82,50 +81,6 @@ async function chartHolding(tasks: Task[], props: Partial<GanttProps> = {}) {
   };
 }
 
-const ids = [{ id: 'a' }, { id: 'b' }];
-
-describe('resolveDetailState', () => {
-  it('stays closed while the panel is off, whatever is open', () => {
-    expect(
-      resolveDetailState({ enabled: false, uncontrolled: 'a', tasks: ids }),
-    ).toEqual({ openId: null, task: null });
-  });
-
-  it('resolves the uncontrolled id to its task', () => {
-    expect(resolveDetailState({ enabled: true, uncontrolled: 'a', tasks: ids })).toEqual(
-      { openId: 'a', task: { id: 'a' } },
-    );
-  });
-
-  it('lets the controlled value win over the internal one', () => {
-    expect(
-      resolveDetailState({
-        enabled: true,
-        detailTaskId: 'b',
-        uncontrolled: 'a',
-        tasks: ids,
-      }),
-    ).toEqual({ openId: 'b', task: { id: 'b' } });
-  });
-
-  it('treats an explicit null as controlled-and-closed', () => {
-    expect(
-      resolveDetailState({
-        enabled: true,
-        detailTaskId: null,
-        uncontrolled: 'a',
-        tasks: ids,
-      }),
-    ).toEqual({ openId: null, task: null });
-  });
-
-  it('keeps an open id that no longer names a task, with no task to render', () => {
-    expect(
-      resolveDetailState({ enabled: true, uncontrolled: 'gone', tasks: ids }),
-    ).toEqual({ openId: 'gone', task: null });
-  });
-});
-
 describe('openDetail', () => {
   it('opens a task the host just added, called from the host effect that first sees it', async () => {
     const log: (string | null)[] = [];
@@ -167,6 +122,14 @@ describe('openDetail', () => {
     await chart.clickBar('b');
 
     expect({ shown: chart.shown, log: chart.log }).toEqual({ shown: 'B', log: ['b'] });
+  });
+
+  it('stays closed while the host holds detailTaskId at null', async () => {
+    const chart = await chartHolding([a], { detailTaskId: null });
+
+    await chart.clickBar('a');
+
+    expect({ shown: chart.shown, log: chart.log }).toEqual({ shown: null, log: ['a'] });
   });
 
   it('only reports a click while detailTaskId is controlled, and opens nothing once control ends', async () => {

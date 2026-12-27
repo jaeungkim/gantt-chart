@@ -8,13 +8,7 @@ export type GanttTheme = 'light' | 'dark' | 'system';
 /** Timeline zoom level, listed finest first; the chart starts at `'month'` unless `defaultScale` names another. See https://gantt.jaeungkim.com/docs/ref/scales */
 export type GanttScaleKey = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
-export type GanttLabelUnit =
-  | 'hour'
-  | 'day'
-  | 'week'
-  | 'month'
-  | 'quarter'
-  | 'year';
+export type GanttLabelUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 export type LinkAnchor = 'start' | 'end';
 
@@ -34,11 +28,11 @@ export interface GanttVisibleRange {
 
 export interface GanttScaleConfig {
   labelUnit: GanttLabelUnit;
-  tickUnit: 'minute' | 'hour' | 'day' | 'week' | 'month';
+  tickUnit: 'hour' | 'day' | 'month';
   unitPerTick: number;
   tickAlign?: GanttLabelUnit;
 
-  dragStepUnit: 'minute' | 'hour' | 'day' | 'week';
+  dragStepUnit: 'hour' | 'day';
   dragStepAmount: number;
 
   basePxPerDragStep: number;

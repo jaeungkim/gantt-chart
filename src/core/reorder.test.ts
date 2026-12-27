@@ -314,8 +314,8 @@ describe('buildTaskOrder', () => {
   it('reads sibling lists off parentId when hierarchy is on', () => {
     const order = buildTaskOrder(nested(), true);
 
-    expect(order.childrenOf(null)).toEqual(['p1', 'p2']);
-    expect(order.childrenOf('p1')).toEqual(['a', 'b']);
+    expect(order.rootIds).toEqual(['p1', 'p2']);
+    expect(order.childIds.get('p1')).toEqual(['a', 'b']);
     expect(order.parentOf.get('c')).toBe('p2');
   });
 
@@ -327,12 +327,8 @@ describe('buildTaskOrder', () => {
     ];
     const order = buildTaskOrder(tasks, false);
 
-    expect(order.childrenOf(null)).toEqual(['p']);
-    expect(order.childrenOf('p')).toEqual(['one', 'two']);
-  });
-
-  it('hands back an empty list for a parent with no children', () => {
-    expect(buildTaskOrder(nested(), true).childrenOf('a')).toEqual([]);
+    expect(order.rootIds).toEqual(['p']);
+    expect(order.childIds.get('p')).toEqual(['one', 'two']);
   });
 });
 

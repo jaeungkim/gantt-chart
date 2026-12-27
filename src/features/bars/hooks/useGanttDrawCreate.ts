@@ -54,7 +54,6 @@ export function useGanttDrawCreate({
 }: UseGanttDrawCreateParams) {
   const storeApi = useGanttStoreApi();
   const [ghost, setGhost] = useState<DrawGhost | null>(null);
-  const activePointerRef = useRef<number | null>(null);
   const pendingGestureRef = useRef<(() => void) | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const drewRef = useRef(false);
@@ -72,7 +71,7 @@ export function useGanttDrawCreate({
   const onDrawPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     drewRef.current = false;
     if (!enabled || !e.isPrimary || e.button !== 0) return;
-    if (activePointerRef.current !== null) return;
+    if (cleanupRef.current) return;
     if (e.target !== e.currentTarget) return;
 
     pendingGestureRef.current?.();
@@ -101,7 +100,6 @@ export function useGanttDrawCreate({
     const originX = startClientX - startRect.left;
     const topPx = drawSlotTopPx(startClientY - startRect.top, rowCount, geometry);
     if (topPx === null) return;
-    activePointerRef.current = pointerId;
     const releaseTouchScroll =
       pointerType === "mouse" ? null : suppressTouchScroll();
 
@@ -139,7 +137,6 @@ export function useGanttDrawCreate({
     const endDraw = () => {
       detachListeners();
       releaseTouchScroll?.();
-      activePointerRef.current = null;
       cleanupRef.current = null;
       setGhost(null);
     };
