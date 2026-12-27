@@ -23,6 +23,7 @@ pnpm add @jaeungkim/gantt-chart
 
 아래 예제로 `ProjectChart.tsx`를 만들고 앱에서 `<ProjectChart />`를 렌더링해요.
 차트의 레이아웃과 스타일을 적용하려면 예제의 스타일시트도 꼭 불러와야 해요.
+Next.js App Router에서는 예제가 상태를 쓰므로 첫 줄에 `'use client'`를 넣어요.
 
 ```tsx title="ProjectChart.tsx"
 import { useState } from 'react';

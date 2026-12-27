@@ -22,7 +22,8 @@ Using another package manager? Run `npm install @jaeungkim/gantt-chart` or
 ## Add the chart
 
 Create `ProjectChart.tsx` with the example below, then render `<ProjectChart />` in your app.
-The stylesheet import is required for the chart's layout and appearance.
+The stylesheet import is required for the chart's layout and appearance. In the Next.js App Router,
+put `'use client'` on the first line, because the example keeps state.
 
 ```tsx title="ProjectChart.tsx"
 import { useState } from 'react';

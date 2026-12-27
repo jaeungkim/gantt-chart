@@ -26,7 +26,8 @@ The callback gives you the updated task array, which you can keep in React state
 
 The chart keeps temporary interaction state while it is mounted.
 It does not save data to a server or browser storage.
-Your app handles loading, saving, validation and any collaboration or undo workflow.
+Your app handles loading, saving, validation and collaboration. [Recipes](recipes) has short
+code for undo, filtering and moving dependent tasks.
 
 You also choose the controls around the chart.
 Use the [ref API](imperative-api) for a scale picker, a Today button or navigation to a task.
@@ -40,7 +41,7 @@ It is MIT licensed and can be used in commercial projects.
 Consider these boundaries when planning an integration:
 
 - Dependencies show relationships; moving a predecessor does not automatically reschedule successors.
-  See [Dependencies](dependencies).
+  [Recipes](recipes#move-dependent-tasks) has a function that does.
 - Lanes group bars visually. Resource allocation, workload balancing and cost calculations are not included.
 - There is no built-in PDF, image or spreadsheet export, or dedicated print layout.
 - Date labels can be localized. Built-in interface text remains English, and RTL layout is not supported.

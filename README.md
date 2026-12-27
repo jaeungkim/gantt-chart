@@ -11,6 +11,8 @@ Bring interactive project planning to your React app.
 Drag tasks, connect dependencies, and organize projects into nested timelines. Working calendars
 and light and dark themes come built in.
 
+![A project plan with phases, dependency arrows, progress and milestones](https://raw.githubusercontent.com/jaeungkim/gantt-chart/main/public/demo.png)
+
 Open source, MIT licensed, React 18 and 19, TypeScript types
 
 [Quick start](https://gantt.jaeungkim.com/docs/quick-start) |
@@ -32,7 +34,11 @@ Open source, MIT licensed, React 18 and 19, TypeScript types
 - **Match your app.** Light and dark themes, CSS custom properties, row and bar heights, per-chart
   `style` overrides, localized dates and custom detail panels.
 - **Save through your app.** Every committed edit arrives as one `onTasksChange` call with the
-  complete next array. Storage, validation and undo stay in your app.
+  complete next array. Storage and validation stay in your app.
+
+Auto-scheduling, critical path and export are not included.
+[Recipes](https://gantt.jaeungkim.com/docs/recipes) has short code for moving dependent tasks,
+filtering and undo.
 
 ## Install
 

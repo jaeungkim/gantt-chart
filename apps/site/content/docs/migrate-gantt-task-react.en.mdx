@@ -1,0 +1,68 @@
+---
+title: "Move from gantt-task-react"
+description: "Convert your tasks and props from gantt-task-react, which is no longer maintained."
+---
+
+The gantt-task-react repository was archived in September 2026. Most charts built with it move over
+with one converter and a few renamed props.
+
+## Convert your tasks
+
+```ts
+import type { Task as OldTask } from 'gantt-task-react';
+import type { Task } from '@jaeungkim/gantt-chart';
+
+// The same clock time, read as UTC
+const iso = (date: Date) =>
+  new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString();
+
+export const toTasks = (old: OldTask[]): Task[] =>
+  old.map((task, index) => ({
+    id: task.id,
+    name: task.name,
+    startDate: iso(task.start),
+    endDate: iso(task.type === 'milestone' ? task.start : task.end),
+    parentId: task.project ?? null,
+    sequence: String(task.displayOrder ?? index + 1),
+    progress: task.progress,
+    color: task.styles?.backgroundColor,
+    readOnly: task.isDisabled,
+    dependencies: task.dependencies?.map((targetId) => ({ targetId, type: 'FS' })),
+  }));
+```
+
+Do not call `toISOString()` on the old dates directly. The old library drew bars in local time and
+this chart reads UTC, so in time zones ahead of UTC the bar would start a day early.
+
+Save edits as they arrive in `onTasksChange`. If your backend still expects the old shape, convert
+back there. For the dates, drop the `Z` so the browser reads them as local time again.
+
+```ts
+const local = (date: string) => new Date(date.slice(0, -1));
+```
+
+## Rename the props
+
+| gantt-task-react | Here | Notes |
+|---|---|---|
+| `start`, `end` | `startDate`, `endDate` | ISO strings, read as UTC |
+| `project` | `parentId` and the `hierarchy` prop | A parent is an ordinary task, and its dates follow its children |
+| `type: 'milestone'` | the same start and end |  |
+| `dependencies: string[]` | `dependencies: { targetId, type }[]` | `type: 'FS'` matches the old behavior |
+| `displayOrder` | `sequence` | A string such as `1.2` |
+| `styles.backgroundColor` | `color` | The progress and hover shades follow it |
+| `isDisabled` | `readOnly` |  |
+| `viewMode` | `defaultScale`, or `setScale` on the ref | Named by the span on screen, not the column. Quarter Day is `day`, Day is `week`, Week is `month`, Month is `quarter` |
+| `viewDate` | `initialScrollTo` | An ISO date, read once. Call `scrollToDate` on the ref later |
+| `onDateChange`, `onProgressChange` | `onTasksChange` | One callback with the full array |
+| `onClick`, `onDoubleClick`, `onSelect` | `onTaskClick`, `onTaskDoubleClick`, `onTaskSelect` |  |
+| `onExpanderClick`, `hideChildren` | built in, or `collapsedIds` |  |
+
+The task list is off by default. Add `showTaskList` to get it back.
+
+## What has no match
+
+- Custom tooltips and custom list headers or rows. Use the [detail panel](detail-panel) for more fields.
+- Hour, half-day and year views. `day` and `year` are the closest scales.
+- Right-to-left layout, and a column width in pixels. [The timeline](timeline#choose-a-starting-scale) lists the fixed sizes.
+- Deleting with the `Delete` key. Call your own delete function from a button or a key handler.

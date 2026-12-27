@@ -33,9 +33,12 @@
     "chart",
     "project-management",
     "react",
+    "react-gantt",
+    "react-gantt-chart",
+    "roadmap",
     "timeline",
-    "virtualized",
-    "headless"
+    "typescript",
+    "virtualized"
   ],
   "author": "jaeungkim",
   "license": "MIT",

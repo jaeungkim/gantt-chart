@@ -37,8 +37,9 @@ export function ProjectChart() {
 }
 ```
 
-The array holds every task, not only the edited one, so dragging a summary bar delivers its whole
-subtree in that one call.
+The array holds every task you passed in, not only the edited one, so dragging a summary bar delivers
+its whole subtree in that one call. If you pass a filtered list, [merge the result](recipes#filter-tasks)
+into the full one.
 
 `onTasksChange` receives the array and nothing else, with no gesture type, grabbed edge or list of
 moved ids. Diff it against the one you last passed in to find what changed.
