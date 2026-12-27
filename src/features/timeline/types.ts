@@ -25,7 +25,7 @@ export interface GanttScrollApi {
   scrollToTask: (taskId: string, options?: GanttScrollOptions) => void;
   /** Switches the scale, keeping the centre date centred; an unknown key is ignored. */
   setScale: (scale: GanttScaleKey) => void;
-  /** Switches to the finest scale the rendered tasks fit at and pins the earliest start to the left edge; no-op with no tasks. */
+  /** Switches to the finest scale the tasks fit at and pins the earliest start to the left edge; no-op with no tasks. */
   zoomToFit: () => void;
   /** Returns the chart's scroll container element, or `null` while the chart is not mounted. */
   getScrollElement: () => HTMLDivElement | null;

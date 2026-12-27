@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { act, createElement, createRef, useState } from "react";
+import { act, createElement, createRef, useEffect, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import Gantt from "./Gantt";
 import type { GanttHandle, GanttProps } from "./props";
 import type { GanttScaleKey } from "shared/types";
@@ -142,6 +142,95 @@ describe("the ref handle", () => {
   });
 });
 
+describe("a zoom while the chart opens", () => {
+  beforeEach(() => void vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000));
+  afterEach(() => void vi.restoreAllMocks());
+
+  const plan = [{ ...TWO_TASKS[0], startDate: "2026-01-01", endDate: "2026-06-01" }];
+
+  const pxFromLeftEdge = (host: HTMLElement) =>
+    parseFloat(host.querySelector<HTMLElement>('.gantt-task-bar[data-task-id="a"]')!.style.left) -
+    host.querySelector(".gantt-scroll-container")!.scrollLeft;
+
+  function MountEffect({ onScaleChange }: { onScaleChange: (scale: string) => void }) {
+    const ref = useRef<GanttHandle>(null);
+    useEffect(() => ref.current?.zoomToFit(), []);
+    return createElement(Gantt, { tasks: plan, ref, onScaleChange });
+  }
+
+  function TasksArrive({ onScaleChange }: { onScaleChange: (scale: string) => void }) {
+    const ref = useRef<GanttHandle>(null);
+    const [tasks, setTasks] = useState<Task[]>([]);
+    useEffect(() => setTasks(plan), []);
+    useEffect(() => ref.current?.zoomToFit(), [tasks]);
+    return createElement(Gantt, { tasks, ref, onScaleChange });
+  }
+
+  it.each([
+    ["from a mount effect", MountEffect],
+    ["from an effect for tasks that just arrived", TasksArrive],
+  ])("fits the plan when called %s", async (_, Host) => {
+    const onScaleChange = vi.fn();
+    const { host } = await render(createElement(Host, { onScaleChange }));
+    expect(onScaleChange.mock.calls).toEqual([["quarter"]]);
+    expect(pxFromLeftEdge(host)).toBe(0);
+  });
+
+  it("wins over initialScrollTo, also at the scale the chart opens with", async () => {
+    const month = [{ ...plan[0], startDate: "2026-01-01", endDate: "2026-02-10" }];
+    function Host() {
+      const ref = useRef<GanttHandle>(null);
+      useEffect(() => ref.current?.zoomToFit(), []);
+      return createElement(Gantt, { tasks: month, ref, initialScrollTo: "2026-02-01" });
+    }
+    const { host } = await render(createElement(Host));
+    expect(pxFromLeftEdge(host)).toBe(0);
+  });
+
+  it("fits the new plan when tasks are swapped at the same scale", async () => {
+    const onScaleChange = vi.fn();
+    const planOf = (startDate: string, endDate: string) => [{ ...plan[0], startDate, endDate }];
+    let swap!: () => void;
+    function Host() {
+      const ref = useRef<GanttHandle>(null);
+      const [tasks, setTasks] = useState(() => planOf("2026-01-01", "2026-02-10"));
+      swap = () => setTasks(planOf("2027-05-01", "2027-06-10"));
+      useEffect(() => ref.current?.zoomToFit(), [tasks]);
+      return createElement(Gantt, { tasks, ref, onScaleChange });
+    }
+    const { host } = await render(createElement(Host));
+    await act(async () => swap());
+    expect(pxFromLeftEdge(host)).toBe(0);
+    expect(onScaleChange).not.toHaveBeenCalled();
+  });
+
+  it("reads a parent's dates from its children with hierarchy on", async () => {
+    const onScaleChange = vi.fn();
+    const tasks = [
+      { ...plan[0], id: "p", startDate: "2020-01-01", endDate: "2030-01-01" },
+      { ...plan[0], parentId: "p", sequence: "1.1" },
+    ];
+    function Host() {
+      const ref = useRef<GanttHandle>(null);
+      useEffect(() => ref.current?.zoomToFit(), []);
+      return createElement(Gantt, { tasks, ref, onScaleChange, hierarchy: true });
+    }
+    await render(createElement(Host));
+    expect(onScaleChange.mock.calls).toEqual([["quarter"]]);
+  });
+
+  it("takes setScale from a mount effect with infiniteScroll on", async () => {
+    const onScaleChange = vi.fn();
+    function Host() {
+      const ref = useRef<GanttHandle>(null);
+      useEffect(() => ref.current?.setScale("quarter"), []);
+      return createElement(Gantt, { tasks: plan, ref, onScaleChange, infiniteScroll: true });
+    }
+    await render(createElement(Host));
+    expect(onScaleChange.mock.calls).toEqual([["quarter"]]);
+  });
+});
+
 describe("ref calls chained in one handler", () => {
   async function mount(props: GanttProps) {
     const ref = createRef<GanttHandle>();
@@ -161,18 +250,23 @@ describe("ref calls chained in one handler", () => {
     expect(onScaleChange).not.toHaveBeenCalled();
   });
 
-  it("leave the scroll alone on the next edit", async () => {
+  it.each<[string, (api: GanttHandle) => void]>([
+    ["setScale", (api) => api.setScale("year")],
+    ["zoomToFit", (api) => api.zoomToFit()],
+  ])("leave the scroll alone on the next edit when they end with %s", async (_, endAtYear) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
     const ref = createRef<GanttHandle>();
-    const chart = (tasks: Task[]) => createElement(Gantt, { tasks, defaultScale: "month", ref });
-    const { rerender } = await render(chart(TWO_TASKS));
+    const decades = { ...TWO_TASKS[0], endDate: "2055-01-01" };
+    const chart = (task: Task) => createElement(Gantt, { tasks: [task], defaultScale: "year", ref });
+    const { rerender } = await render(chart(decades));
     await act(async () => {
       ref.current!.setScale("week");
-      ref.current!.setScale("month");
+      endAtYear(ref.current!);
     });
     const scroller = ref.current!.getScrollElement()!;
     scroller.scrollLeft = 700;
 
-    await rerender(chart([{ ...TWO_TASKS[0], name: "Renamed" }, TWO_TASKS[1]]));
+    await rerender(chart({ ...decades, name: "Renamed" }));
 
     expect(scroller.scrollLeft).toBe(700);
   });

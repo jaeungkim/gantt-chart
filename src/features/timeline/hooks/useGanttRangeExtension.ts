@@ -1,5 +1,6 @@
 import { RefObject, useEffect, useState } from "react";
 import { useLatestRef } from "shared/hooks/useLatestRef";
+import { useGanttStoreApi } from "shared/context";
 import { GanttBottomRowCell, GanttRangeExtension, GanttScaleKey } from "shared/types";
 import { MAX_TIMELINE_CELLS } from "features/timeline/utils/geometry";
 import { extendRangeForScroll, NO_RANGE_EXTENSION } from "features/timeline/utils/viewport";
@@ -25,6 +26,7 @@ export function useGanttRangeExtension({
   pinnedStart,
   pinnedEnd,
 }: UseGanttRangeExtensionParams): GanttRangeExtension {
+  const storeApi = useGanttStoreApi();
   const [extension, setExtension] = useState<{
     scale: GanttScaleKey;
     value: GanttRangeExtension;
@@ -45,6 +47,9 @@ export function useGanttRangeExtension({
 
     const checkEdges = () => {
       const latest = latestRef.current;
+      // Newer ticks wait to be drawn, and the scroll position does not fit them yet.
+      if (storeApi.getState().bottomRowCells !== latest.bottomRowCells) return;
+
       const tickCount = latest.bottomRowCells.length;
       if (!tickCount || tickCount >= MAX_TIMELINE_CELLS || latest.totalWidth <= 0) return;
 
@@ -65,7 +70,7 @@ export function useGanttRangeExtension({
     checkEdges();
     scrollEl.addEventListener("scroll", checkEdges, { passive: true });
     return () => scrollEl.removeEventListener("scroll", checkEdges);
-  }, [enabled, bottomRowCells, pinnedStart, pinnedEnd, scrollRef, latestRef]);
+  }, [enabled, bottomRowCells, pinnedStart, pinnedEnd, scrollRef, latestRef, storeApi]);
 
   return active;
 }
