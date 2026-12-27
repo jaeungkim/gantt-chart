@@ -53,7 +53,7 @@ export function useGanttTimelineSync({
 
   const prevCellsRef = useRef<GanttBottomRowCell[]>([]);
   const prevScaleRef = useRef(selectedScale);
-  const pendingScrollShiftRef = useRef(0);
+  const pendingScrollLeftRef = useRef<number | null>(null);
   const pendingAnchorRef = useRef<GanttZoomAnchor | null>(null);
   const openedRef = useRef<{ settled: boolean; hasTarget: boolean } | null>(null);
   const hasTarget = Boolean(initialScrollTo);
@@ -67,11 +67,16 @@ export function useGanttTimelineSync({
       extension
     );
 
-    pendingScrollShiftRef.current =
-      prevScaleRef.current === selectedScale
-        ? pendingScrollShiftRef.current +
-          originShiftPx(prevCellsRef.current, bottomCells, selectedScale)
-        : 0;
+    if (prevScaleRef.current !== selectedScale) {
+      pendingScrollLeftRef.current = null;
+    } else {
+      const shift = originShiftPx(prevCellsRef.current, bottomCells, selectedScale);
+      if (shift && scrollRef.current) {
+        // Read before the timeline shrinks, because the browser then cuts scrollLeft to the new end.
+        pendingScrollLeftRef.current =
+          (pendingScrollLeftRef.current ?? scrollRef.current.scrollLeft) + shift;
+      }
+    }
     prevCellsRef.current = bottomCells;
     prevScaleRef.current = selectedScale;
 
@@ -118,26 +123,23 @@ export function useGanttTimelineSync({
 
     if (anchor) {
       pendingAnchorRef.current = null;
-      pendingScrollShiftRef.current = 0;
+      pendingScrollLeftRef.current = null;
 
-      const px = calculateDateOffsetPx(
-        anchor.date,
-        bottomRowCells,
-        scaleRef.current
-      );
-      if (scrollEl && px !== null) {
+      if (scrollEl && bottomRowCells.length) {
+        const past = anchor.date.isBefore(bottomRowCells[0].startDate) ? 0 : scrollEl.scrollWidth;
+        const px = calculateDateOffsetPx(anchor.date, bottomRowCells, scaleRef.current) ?? past;
         scrollEl.scrollLeft = Math.max(0, px - anchor.viewportX);
         syncWindowRef.current();
         return;
       }
     }
 
-    const shift = pendingScrollShiftRef.current;
-    if (!shift) return;
+    const scrollLeft = pendingScrollLeftRef.current;
+    if (scrollLeft === null) return;
 
-    pendingScrollShiftRef.current = 0;
+    pendingScrollLeftRef.current = null;
     if (!scrollEl) return;
-    scrollEl.scrollLeft += shift;
+    scrollEl.scrollLeft = scrollLeft;
     syncWindowRef.current();
   }, [bottomRowCells, scrollRef, scaleRef, syncWindowRef]);
 

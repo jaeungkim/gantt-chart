@@ -5,7 +5,7 @@ import Gantt from "./Gantt";
 import type { GanttHandle } from "./props";
 import type { Task } from "core/types";
 import { OPENING_LEAD_PX } from "shared/constants";
-import { click, render } from "shared/testing/dom";
+import { click, dispatch, render } from "shared/testing/dom";
 
 const TWO_TASKS: Task[] = [
   { id: "a", name: "A", startDate: "2025-01-01", endDate: "2025-01-05", parentId: null, sequence: "1" },
@@ -140,6 +140,67 @@ describe("the opening position", () => {
       expect(left).toBeGreaterThan(0);
       expect(left).toBeLessThan(800);
     }
+  });
+});
+
+describe("a timeline that gets shorter", () => {
+  const later: Task[] = [
+    { ...TWO_TASKS[0], id: "c", sequence: "3", startDate: "2027-01-04", endDate: "2027-01-20" },
+    { ...TWO_TASKS[0], id: "d", sequence: "4", startDate: "2027-06-01", endDate: "2027-06-20" },
+  ];
+
+  const open = async (tasks: Task[]) => {
+    const ref = createRef<GanttHandle>();
+    const { host, rerender } = await render(createElement(Gantt, { tasks, ref }));
+    const el = host.querySelector<HTMLElement>(".gantt-scroll-container")!;
+    const width = () => parseFloat(host.querySelector<HTMLElement>(".gantt-timeline")!.style.width);
+    let left = el.scrollLeft;
+    // A browser cuts scrollLeft as soon as the content gets shorter; happy-dom does not.
+    Object.defineProperties(el, {
+      clientWidth: { value: 800 },
+      scrollWidth: { get: width },
+      scrollLeft: {
+        get: () => (left = Math.max(0, Math.min(left, width() - 800))),
+        set: (value: number) => {
+          left = value;
+        },
+      },
+    });
+    const xOf = (id: string) =>
+      parseFloat(host.querySelector<HTMLElement>(`.gantt-task-bar[data-task-id="${id}"]`)!.style.left) -
+      el.scrollLeft;
+    return { el, ref, xOf, show: (next: Task[]) => rerender(createElement(Gantt, { tasks: next, ref })) };
+  };
+
+  it("keeps the bars in view where they are when the earliest tasks go", async () => {
+    const chart = await open([...TWO_TASKS, ...later]);
+    await act(async () => chart.ref.current!.scrollToTask("c", { smooth: false }));
+    await dispatch(chart.el, new Event("scroll"));
+    const before = chart.xOf("c");
+
+    await chart.show(later);
+
+    expect(chart.xOf("c")).toBeCloseTo(before);
+  });
+
+  it("stays at the end when it zooms in from the empty space after the last task", async () => {
+    const chart = await open(TWO_TASKS);
+    await act(async () => chart.ref.current!.setScale("year"));
+    chart.el.scrollLeft = chart.el.scrollWidth;
+
+    await act(async () => chart.ref.current!.setScale("day"));
+
+    expect(chart.el.scrollLeft).toBe(chart.el.scrollWidth - 800);
+  });
+
+  it("stays at the start when it zooms in from the empty space before the first task", async () => {
+    const chart = await open(later.slice(1));
+    await act(async () => chart.ref.current!.setScale("year"));
+    chart.el.scrollLeft = 0;
+
+    await act(async () => chart.ref.current!.setScale("day"));
+
+    expect(chart.el.scrollLeft).toBe(0);
   });
 });
 
