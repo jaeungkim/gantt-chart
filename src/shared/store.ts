@@ -19,6 +19,8 @@ export interface GanttLinkDraft {
   fromY: number;
   toX: number;
   toY: number;
+  /** The right edge of the visible timeline, on the same axis as `toX`. */
+  viewRight: number;
   hoverTaskId: string | null;
   hoverAnchor: LinkAnchor | null;
   rejection: LinkRejection | null;

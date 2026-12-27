@@ -138,6 +138,7 @@ export function useGanttLinkDrag({
             fromY: from.y,
             toX: clientX - rect.left,
             toY: clientY - rect.top,
+            viewRight: (scrollEl ?? content).getBoundingClientRect().right - rect.left,
             ...resolveHover(clientX, clientY),
           },
         });
@@ -211,8 +212,13 @@ export function useGanttLinkDrag({
         publishDraft(lastX, lastY);
       };
 
+      const handleScroll = () => {
+        if (dragging) publishDraft(lastX, lastY);
+      };
+
       const detachListeners = () => {
         stopAutoScroll();
+        scrollEl?.removeEventListener("scroll", handleScroll);
         document.body.style.cursor = previousCursor;
         document.removeEventListener("pointermove", handlePointerMove);
         document.removeEventListener("pointerup", handlePointerUp);
@@ -269,6 +275,7 @@ export function useGanttLinkDrag({
       cleanupRef.current = () => {
         if (sourceGone()) cancelLink();
       };
+      scrollEl?.addEventListener("scroll", handleScroll, { passive: true });
       document.addEventListener("pointermove", handlePointerMove);
       document.addEventListener("pointerup", handlePointerUp);
       document.addEventListener("pointercancel", handlePointerCancel);

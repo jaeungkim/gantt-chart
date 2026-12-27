@@ -8,7 +8,7 @@ import { resolveGeometry } from "shared/constants";
 import { GanttStoreContext } from "shared/context";
 import { createGanttStore, type GanttStoreApi } from "shared/store";
 import type { TaskTransformed } from "shared/task";
-import { keydown, pointer } from "shared/testing/dom";
+import { click, keydown, pointer } from "shared/testing/dom";
 import GanttDependencyArrows from "./GanttDependencyArrows";
 
 const bar = (
@@ -72,10 +72,15 @@ const mountChart = async (parent: Node = document.body) => {
     if (!found) throw new Error(`no ${selector}`);
     return found;
   };
+  const pressLink = () => pointer("pointerdown", query(".gantt-dependency-hit"), 50, 50);
   return {
     container,
     store,
-    selectLink: () => pointer("pointerdown", query(".gantt-dependency-hit"), 50, 50),
+    pressLink,
+    selectLink: async () => {
+      await pressLink();
+      await click(query(".gantt-dependency-hit"));
+    },
     isSelected: () =>
       container.querySelector("path.gantt-dependency-arrow.selected") !== null,
     menu: () => container.querySelector<HTMLElement>(".gantt-link-menu"),
@@ -114,8 +119,10 @@ const hideClosedShadowTreesFromOutsideListeners = () => {
 const pressOn = (target: EventTarget) => pointer("pointerdown", target, 5, 5);
 
 describe("clearing the selected link", () => {
-  it("selects a link and opens its menu when its arrow is pressed", async () => {
+  it("selects a link and opens its menu on a click, not on a press that may start a swipe", async () => {
     const chart = await mountChart();
+    await chart.pressLink();
+    expect(chart.menu()).toBeNull();
     await chart.selectLink();
 
     expect(chart.isSelected()).toBe(true);
@@ -145,7 +152,7 @@ describe("clearing the selected link", () => {
     expect(chart.menu()).toBeNull();
   });
 
-  it("clears the selection when a press lands on a second chart that stops the event", async () => {
+  it("clears the selection when an arrow of a second chart is clicked", async () => {
     const first = await mountChart();
     const second = await mountChart();
     await first.selectLink();
