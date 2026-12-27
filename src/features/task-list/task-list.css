@@ -252,6 +252,7 @@
 
 .gantt-grid-lane-count {
   flex: none;
+  margin-left: 6px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--gantt-border);

@@ -1,4 +1,8 @@
-import { HOVER_CARD_DELAY_MS, MIN_LABEL_INSIDE_WIDTH } from "shared/constants";
+import {
+  HOVER_CARD_DELAY_MS,
+  LINK_HANDLE_REACH,
+  MIN_LABEL_INSIDE_WIDTH,
+} from "shared/constants";
 import { resizeEdgeAt, useGanttBarDrag } from "features/bars/hooks/useGanttBarDrag";
 import { useGanttLinkDrag } from "features/dependencies/hooks/useGanttLinkDrag";
 import { GanttDependencyChange } from "features/dependencies/types";
@@ -25,7 +29,8 @@ interface GanttBarProps {
   autoScrollOnDrag: boolean;
   onDependencyCreate?: (change: GanttDependencyChange) => boolean | void;
   geometry: GanttGeometry;
-  crowded: LinkAnchor[];
+  gapBefore: number;
+  gapAfter: number;
 }
 
 export default function GanttBar({
@@ -36,7 +41,8 @@ export default function GanttBar({
   autoScrollOnDrag,
   onDependencyCreate,
   geometry,
-  crowded,
+  gapBefore,
+  gapAfter,
 }: GanttBarProps) {
   const {
     onTasksChange,
@@ -93,14 +99,19 @@ export default function GanttBar({
     (["start", "end"] as LinkAnchor[]).map((anchor) => (
       <span
         key={anchor}
-        className={`gantt-link-handle ${anchor}${crowded.includes(anchor) ? " crowded" : ""}`}
+        className={`gantt-link-handle ${anchor}${
+          (anchor === "start" ? gapBefore : gapAfter) < LINK_HANDLE_REACH ? " crowded" : ""
+        }`}
         onPointerDown={startLink(anchor)}
         onClick={(e) => e.stopPropagation()}
       />
     ));
 
   const liveOffset = useGanttStore((store) => store.dragOffsets[currentTask.id]);
-  const isDragging = useGanttStore((store) => store.barDrag?.task.id === currentTask.id);
+  const dragMode = useGanttStore((store) =>
+    store.barDrag?.task.id === currentTask.id ? store.barDrag.mode : null
+  );
+  const isDragging = dragMode !== null;
   const isSelected = useGanttStore(
     (store) => store.selectedTaskId === currentTask.id
   );
@@ -129,13 +140,12 @@ export default function GanttBar({
   };
 
   const barCursor = (() => {
-    if (isDragging) return "grabbing";
-    if (atResizeEdge && canResize) return "ew-resize";
+    if (dragMode === "bar") return "grabbing";
+    if (dragMode || (atResizeEdge && canResize)) return "ew-resize";
     return canMove ? "grab" : "default";
   })();
 
-  const showHoverCard =
-    showTooltip && hovered && !linking && !(isDragging && liveOffset);
+  const showHoverCard = showTooltip && hovered && !linking && !isDragging;
 
   useEffect(() => {
     if (!hovered) return;
@@ -153,6 +163,10 @@ export default function GanttBar({
     height,
     cursor: barCursor,
     "--gantt-bar-height": `${height}px`,
+    "--gantt-label-room":
+      liveOffset || gapAfter === Infinity
+        ? undefined
+        : `${gapAfter < LINK_HANDLE_REACH ? 0 : gapAfter}px`,
     ...resolveTaskColors(currentTask.color, progress !== null),
   } as CSSProperties;
 

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Gantt from "Gantt";
 import type { Task } from "core/types";
 import { HOVER_CARD_DELAY_MS } from "shared/constants";
-import { click, dispatch, keydown, render } from "shared/testing/dom";
+import { click, dispatch, keydown, pointer, render } from "shared/testing/dom";
 
 const PAGE_WIDTH = 1000;
 const CARD = { width: 180, height: 70 };
@@ -70,6 +70,14 @@ describe("the hover card", () => {
   it("closes on a click, so it never covers what the click opened", async () => {
     const card = await hoverBar(300, 100);
     await click(document.querySelector(".gantt-task-bar")!);
+    expect(card()).toBeNull();
+  });
+
+  it("stays away for the whole drag, also back at the press point", async () => {
+    const card = await hoverBar(300, 100);
+    await pointer("pointerdown", document.querySelector(".gantt-task-bar")!, 300, 110);
+    await pointer("pointermove", document, 400, 110);
+    await pointer("pointermove", document, 300, 110);
     expect(card()).toBeNull();
   });
 

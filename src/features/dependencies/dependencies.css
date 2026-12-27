@@ -135,12 +135,18 @@
   pointer-events: auto;
 }
 
-.gantt-task-bar.selected:not(:hover) .gantt-link-handle.crowded,
 .gantt-task-bar.link-source .gantt-link-handle,
 .gantt-task-bar.link-valid .gantt-link-handle,
 .gantt-task-bar.link-invalid .gantt-link-handle {
   opacity: 0;
   pointer-events: none;
+}
+
+@media (hover: hover) {
+  .gantt-task-bar.selected:not(:hover) .gantt-link-handle.crowded {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 @media (hover: none) {
@@ -150,10 +156,11 @@
   }
 
   .gantt-task-bar:has(> .gantt-link-handle) .gantt-task-name.outside {
-    transform: translateX(16px);
+    padding-left: 24px;
+    max-width: min(176px, var(--gantt-label-room, 176px));
   }
 
-  .gantt-task-bar .gantt-link-handle.crowded {
+  .gantt-task-bar .gantt-link-handle.start.crowded {
     opacity: 0;
     pointer-events: none;
   }

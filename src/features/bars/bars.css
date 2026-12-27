@@ -5,7 +5,11 @@
 }
 
 .gantt-drag-cell > span {
+  position: sticky;
+  left: var(--gantt-pane-inset, 0px);
   flex: none;
+  /* About the width of a date, so it stays readable until its cell is gone. */
+  margin-right: -70px;
 }
 
 .gantt-drag-footprint {
@@ -42,12 +46,23 @@
   pointer-events: none;
 }
 
-.gantt-bar-wrap:has(> .gantt-task-bar.hovered) {
+.gantt-bar-wrap:has(> .gantt-task-bar:is(.link-valid, .link-invalid)) {
   z-index: 1;
 }
 
-.gantt-bar-wrap:has(> .gantt-task-bar.dragging) {
+/* Only while its crowded dots are off, or they would take the taps meant for the next bar. */
+@media (hover: hover) {
+  .gantt-bar-wrap:has(> .gantt-task-bar.selected:not(:hover)) {
+    z-index: 1;
+  }
+}
+
+.gantt-bar-wrap:has(> .gantt-task-bar.hovered) {
   z-index: 2;
+}
+
+.gantt-bar-wrap:has(> .gantt-task-bar.dragging) {
+  z-index: 3;
 }
 
 .gantt-task-bar {
@@ -176,7 +191,7 @@
   flex: none;
   padding: 0 0 0 8px;
   color: var(--gantt-muted-foreground);
-  max-width: 160px;
+  max-width: min(160px, var(--gantt-label-room, 160px));
 }
 
 .gantt-task-bar:hover .gantt-task-name.outside,
@@ -186,7 +201,8 @@
 }
 
 .gantt-task-bar:is(:hover, .selected):has(> .gantt-link-handle) .gantt-task-name.outside {
-  transform: translateX(16px);
+  padding-left: 24px;
+  max-width: min(176px, var(--gantt-label-room, 176px));
 }
 
 .gantt-bar-tooltip:popover-open {

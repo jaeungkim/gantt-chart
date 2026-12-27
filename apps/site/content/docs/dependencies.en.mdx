@@ -65,7 +65,7 @@ Where you release decides the type. The finish zone is the last third of the bar
 
 The timeline scrolls when you drag near its edges. Press `Escape` to cancel. On touch devices without hover, the connector dots remain visible.
 
-In a lane, a start dot within 26px of the previous bar appears only while you hover its own bar, never on selection or touch. While it shows, it covers the previous bar's end. To resize that end, move off the hovered bar first, then approach the end from elsewhere. A hovered bar also rises above the next bar, so its finish dot stays reachable when the two touch. On touch, neither dot between two touching bars can be pressed.
+In a lane, when two bars are less than 26px apart, the dots between them appear only while you hover their own bar, not on selection alone. While a start dot shows, it covers the previous bar's end. To resize that end, move off the hovered bar first, then approach the end from elsewhere. A hovered bar also rises above the next bar, so its finish dot stays reachable when the two touch. On touch devices without hover, such a start dot never shows, and the next bar covers the finish dot when the two touch.
 
 Drawing rejects duplicate links between the same ordered pair and circular dependencies, and the source bar is never a target. A rejected target shows the reason in red and does not change the data. Those checks apply to drawing only; validate imported dependencies in your app.
 
