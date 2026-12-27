@@ -455,7 +455,7 @@ describe("from the keyboard", () => {
 
 describe("the second click of a double click that opens the panel", () => {
   it("lands on a shield over the fields, which lets go when a double click is over", () => {
-    expect(stylesheet).toMatch(/\.gantt-detail-open::after \{[^}]*inset: 0;\s*pointer-events: none;\s*animation: gantt-detail-shield 1ms 500ms backwards;/);
+    expect(stylesheet).toMatch(/\.gantt-detail-open::after \{\s*content: "";\s*position: absolute;\s*inset: 0;\s*pointer-events: none;\s*animation: gantt-detail-shield 1ms 500ms backwards;/);
     expect(stylesheet).toMatch(/@keyframes gantt-detail-shield \{\s*from \{\s*pointer-events: auto;/);
   });
 });
