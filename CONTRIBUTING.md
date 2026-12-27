@@ -191,7 +191,8 @@ frontmatter. `pnpm docs:build` is what catches a page whose MDX no longer parses
 - A line may not begin with `import` or `export` outside a code fence. MDX parses those as ESM
   and the build fails. Wrap the keyword in backticks when a sentence starts with it.
 - Internal links carry no extension. Write `[Task data](../task-data)` rather than
-  `task-data.md` or `task-data.mdx`.
+  `task-data.md` or `task-data.mdx`. On the docs home page, `index`, start the link with
+  `docs/`, because its URL has no trailing slash.
 - Do not end a page with a `Next:` line. The site renders its own previous/next footer from the
   `pages` array, so a manual one duplicates it and goes stale the moment a page moves.
 - Add a live demo with `<GanttDemo preset="..." />`. Presets are in
