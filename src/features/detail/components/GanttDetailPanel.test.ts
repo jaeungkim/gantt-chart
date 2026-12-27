@@ -7,6 +7,7 @@ import Gantt from "Gantt";
 import type { Task } from "core/types";
 import { OPENING_LEAD_PX } from "shared/constants";
 import { click, dispatch, keydown, pointer, render } from "shared/testing/dom";
+import { stylesheet } from "shared/utils/stylesheet.test-utils";
 
 type GanttProps = ComponentProps<typeof Gantt>;
 
@@ -449,5 +450,12 @@ describe("from the keyboard", () => {
 
     expect(panel(host)).toBeNull();
     expect(document.activeElement).not.toBe(name);
+  });
+});
+
+describe("the second click of a double click that opens the panel", () => {
+  it("lands on a shield over the fields, which lets go when a double click is over", () => {
+    expect(stylesheet).toMatch(/\.gantt-detail-open::after \{\s*content: "";\s*position: absolute;\s*inset: 0;\s*pointer-events: none;\s*animation: gantt-detail-shield 1ms 500ms backwards;/);
+    expect(stylesheet).toMatch(/@keyframes gantt-detail-shield \{\s*from \{\s*pointer-events: auto;/);
   });
 });

@@ -22,6 +22,21 @@
   border-left-width: 1px;
 }
 
+/* The panel opens under the pointer, where the second click of a double click would edit a field. */
+.gantt-detail-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: gantt-detail-shield 1ms 500ms backwards;
+}
+
+@keyframes gantt-detail-shield {
+  from {
+    pointer-events: auto;
+  }
+}
+
 .gantt-detail > * {
   min-width: calc(var(--gantt-detail-width) - 32px);
 }
