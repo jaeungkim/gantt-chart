@@ -222,8 +222,8 @@ export default function GanttDetailPanel({
       ref={panelRef}
       tabIndex={-1}
       className={open ? "gantt-detail gantt-detail-open" : "gantt-detail"}
-      onTransitionEnd={(event) => {
-        if (open && event.target === event.currentTarget) onOpened(event.currentTarget);
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) onOpened(event.currentTarget);
       }}
     >
       {render ? (

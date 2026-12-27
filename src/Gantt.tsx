@@ -368,7 +368,9 @@ function GanttChart(
   const uncoverDetailTask = (panel: HTMLElement) => {
     const task = rowTasks.find((candidate) => candidate.id === slide.task?.id);
     const el = scrollRef.current;
-    if (!task || !el) return;
+    const { barDrag, linkDraft } = storeApi.getState();
+    // A drag counts what the chart scrolls as its own movement.
+    if (!task || !el || barDrag || linkDraft) return;
 
     const rowBottom = task.order * geometry.rowHeight - el.scrollTop;
     const below = rowBottom + HEADER_HEIGHT - el.clientHeight;
@@ -377,8 +379,12 @@ function GanttChart(
       return;
     }
     if (rowBottom <= 0 || below >= geometry.rowHeight) return;
-    const beyond = task.barLeft - el.scrollLeft - (el.clientWidth - paneInset);
-    if (beyond >= 0 && beyond < panel.offsetWidth) el.scrollLeft = task.barLeft - OPENING_LEAD_PX;
+    const inView = el.scrollLeft + el.clientWidth - paneInset - task.barLeft;
+    const enough = Math.min(drawnWidth(task), OPENING_LEAD_PX);
+    const openedAt = task.barLeft - OPENING_LEAD_PX;
+    if (inView < enough && inView > -panel.offsetWidth && el.scrollLeft < openedAt) {
+      el.scrollLeft = openedAt;
+    }
   };
 
   const handleRowClick = (task: TaskTransformed, event: React.MouseEvent) => {
@@ -392,6 +398,8 @@ function GanttChart(
 
   const handleContentClick = (event: React.MouseEvent) => {
     if (consumeDrawClick() || event.target !== event.currentTarget) return;
+    // The second click of a double click on a bar that moved away for the panel.
+    if (event.detail > 1) return;
     select(null);
     detail.close();
   };

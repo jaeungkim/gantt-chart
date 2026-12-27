@@ -7,6 +7,7 @@ import Gantt from "Gantt";
 import type { Task } from "core/types";
 import { OPENING_LEAD_PX } from "shared/constants";
 import { click, dispatch, keydown, pointer, render } from "shared/testing/dom";
+import { stylesheet } from "shared/utils/stylesheet.test-utils";
 
 type GanttProps = ComponentProps<typeof Gantt>;
 
@@ -368,7 +369,7 @@ it("scrolls the open task's row out from under a panel docked below the chart", 
   const aside = panel(host) as HTMLElement;
   Object.defineProperty(scroller, "clientHeight", { value: 90 });
   Object.defineProperty(aside, "offsetHeight", { value: 20 });
-  const finishOpening = () => dispatch(aside, new Event("transitionend", { bubbles: true }));
+  const finishOpening = () => dispatch(aside, new Event("animationend", { bubbles: true }));
 
   await finishOpening();
   expect(scroller.scrollTop).toBe(0);
@@ -386,7 +387,7 @@ it("scrolls the open task's bar out from under a panel docked beside the chart",
   Object.defineProperty(scroller, "clientWidth", { value: barLeft - 100 });
   Object.defineProperty(scroller, "clientHeight", { value: 400 });
   scroller.scrollLeft = 0;
-  const finishOpening = () => dispatch(aside, new Event("transitionend", { bubbles: true }));
+  const finishOpening = () => dispatch(aside, new Event("animationend", { bubbles: true }));
 
   scroller.scrollTop = 200;
   await finishOpening();
@@ -394,6 +395,51 @@ it("scrolls the open task's bar out from under a panel docked beside the chart",
   scroller.scrollTop = 0;
   await finishOpening();
   expect(scroller.scrollLeft).toBe(barLeft - OPENING_LEAD_PX);
+});
+
+describe("a bar at the edge of a panel docked beside the chart", () => {
+  const openBeside = async (pxInView: number, pxFromLeft = 0, endDate = tasks[0].endDate) => {
+    const build = { ...tasks[0], endDate };
+    const { host } = await openPanel({ tasks: [build, tasks[1]] });
+    const scroller = host.querySelector(".gantt-scroll-container")!;
+    const bar = host.querySelector<HTMLElement>('.gantt-task-bar[data-task-id="build"]')!;
+    const barLeft = parseFloat(bar.style.left);
+    const before = pxFromLeft ? barLeft - pxFromLeft : 0;
+    Object.defineProperty(scroller, "clientWidth", { value: barLeft - before + pxInView });
+    Object.defineProperty(scroller, "clientHeight", { value: 400 });
+    scroller.scrollLeft = before;
+    const finishOpening = () => dispatch(panel(host)!, new Event("animationend", { bubbles: true }));
+    return { scroller, bar, before, scrolled: barLeft - OPENING_LEAD_PX, finishOpening };
+  };
+
+  it("is scrolled into view when only a sliver of it is left", async () => {
+    const { scroller, scrolled, finishOpening } = await openBeside(20);
+    await finishOpening();
+    expect(scroller.scrollLeft).toBe(scrolled);
+  });
+
+  it.each([
+    ["enough of it is left", 60, 0, "2026-09-18"],
+    ["it is short and in view as a whole", 30, 0, "2026-09-09"],
+    ["the timeline is too narrow for more of it", 20, 30, "2026-09-18"],
+  ])("stays where it is when %s", async (_, pxInView, pxFromLeft, endDate) => {
+    const { scroller, before, finishOpening } = await openBeside(pxInView, pxFromLeft, endDate);
+    await finishOpening();
+    expect(scroller.scrollLeft).toBe(before);
+  });
+
+  it("stays under the pointer when it is dragged before the panel has opened", async () => {
+    const { scroller, bar, before, finishOpening } = await openBeside(20);
+    await pointer("pointerdown", bar, 0, 100);
+    await finishOpening();
+    expect(scroller.scrollLeft).toBe(before);
+    await pointer("pointerup", document, 0, 100);
+  });
+
+  it("is safe from the second click of a double click while the panel opens", () => {
+    expect(stylesheet).toMatch(/\.gantt-detail-open \{[^}]*animation: gantt-detail-arm/);
+    expect(stylesheet).toMatch(/@keyframes gantt-detail-arm \{\s*from \{\s*pointer-events: none;/);
+  });
 });
 
 describe("from the keyboard", () => {

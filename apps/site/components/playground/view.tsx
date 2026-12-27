@@ -444,6 +444,7 @@ export function PlaygroundView() {
                   name: 'New task',
                   startDate: draft.startDate,
                   endDate: draft.endDate,
+                  progress: 0,
                   parentId: null,
                   sequence: `${current.filter((task) => task.parentId === null).length + 1}`,
                 },
