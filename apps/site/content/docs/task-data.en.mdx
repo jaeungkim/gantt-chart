@@ -79,6 +79,26 @@ The comparison is against that last array, not against what the chart shows. Re-
 
 To reject an edit outright instead of reverting it, see [Events](events).
 
+## Add your own fields
+
+A task can carry extra fields your app needs, such as an owner. The chart keeps them through every
+edit and hands them back in every callback that receives a task. Tell TypeScript about them once:
+
+```ts title="task-fields.d.ts"
+import '@jaeungkim/gantt-chart';
+
+declare module '@jaeungkim/gantt-chart' {
+  interface Task {
+    owner?: string;
+  }
+}
+```
+
+`Task` and every type built on it now have `owner`, so `onTaskClick={(task) => task.owner}` needs no
+cast. The declaration covers every chart in the app, so keep the fields optional. Avoid names
+the chart fills in itself, such as `order` and `depth`. They are listed under `TaskTransformed` in the
+[Task reference](ref/task).
+
 ## Add more detail
 
 Use optional fields as your project needs them:

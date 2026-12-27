@@ -79,6 +79,26 @@ const [tasks, setTasks] = useState<Task[]>(initialTasks);
 
 편집을 되돌리지 않고 아예 거부하는 방법은 [이벤트](events)에서 확인해요.
 
+## 앱에서 쓰는 필드 추가하기
+
+담당자처럼 앱에 필요한 필드를 작업에 넣을 수 있어요. 차트는 편집할 때도 그 값을 그대로 두고 작업을
+받는 모든 콜백에 함께 넘겨요. TypeScript에는 한 번만 알려 주면 돼요.
+
+```ts title="task-fields.d.ts"
+import '@jaeungkim/gantt-chart';
+
+declare module '@jaeungkim/gantt-chart' {
+  interface Task {
+    owner?: string;
+  }
+}
+```
+
+이제 `Task`와 `Task`를 바탕으로 한 모든 타입에 `owner`가 있어서 `onTaskClick={(task) => task.owner}`를
+캐스팅 없이 쓸 수 있어요. 앱의 모든 차트에 적용되므로 필드는 선택 항목으로 두세요.
+`order`나 `depth`처럼 차트가 직접 채우는 이름은 피해요. 이런 이름은 [Task 레퍼런스](ref/task)의
+`TaskTransformed`에 있어요.
+
 ## 필요한 정보 추가하기
 
 프로젝트에 필요한 선택 필드를 추가해요.
