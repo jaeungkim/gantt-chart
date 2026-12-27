@@ -28,7 +28,13 @@
   flex-direction: column;
 }
 
+/*
+ * The column keeps the width of the timeline from stretching a flex or grid parent.
+ * The row stays as tall as all rows, which the sticky header needs.
+ */
 .gantt-scroll-container {
+  display: grid;
+  grid-template: minmax(max-content, 1fr) / minmax(0, 1fr);
   position: relative;
   width: 100%;
   flex: 1;
@@ -49,11 +55,12 @@
 }
 
 .gantt-body {
+  /* A page that gives every div a ::before would put that in the first row. */
+  grid-row: 1;
   display: flex;
   align-items: stretch;
   width: max-content;
   min-width: 100%;
-  min-height: 100%;
 }
 
 .gantt-timeline {
