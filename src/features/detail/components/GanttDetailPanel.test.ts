@@ -227,3 +227,31 @@ describe("accessible names", () => {
     }).toEqual({ close: "Close", name: "Task name" });
   });
 });
+
+describe("an uncommitted draft", () => {
+  it("is not committed by the Enter that ends an IME composition", async () => {
+    const { host, onTasksChange } = await openPanel();
+    const name = host.querySelector<HTMLInputElement>('input[aria-label="Task name"]')!;
+
+    await type(name, "\uC548\uB140");
+    await keydown("Enter", name, { cancelable: true, isComposing: true });
+
+    expect(onTasksChange).not.toHaveBeenCalled();
+  });
+
+  it("is not written to the task the panel switches to", async () => {
+    const onTasksChange = vi.fn();
+    const sameDates = [tasks[0], { ...tasks[0], id: "ship", name: "Ship", sequence: "3" }];
+    const element = (detailTaskId: string) =>
+      createElement(Gantt, chartProps({ tasks: sameDates, detailTaskId, onTasksChange }));
+    const { host, rerender } = await render(element("build"));
+    const start = () => host.querySelector<HTMLInputElement>('aside input[type="date"]')!;
+
+    await type(start(), "2026-09-10");
+    await rerender(element("ship"));
+    await dispatch(start(), new FocusEvent("focusout", { bubbles: true }));
+
+    expect(start().value).toBe("2026-09-08");
+    expect(onTasksChange).not.toHaveBeenCalled();
+  });
+});

@@ -157,9 +157,8 @@ export interface GanttScrollOptions {
 
 ## 참고
 
-- 스크롤 API와 상세 메서드 둘, `addTask` 중 하나라도 참조가 바뀌면 핸들을 다시 만들어요.
-  `getScrollElement`는 호출할 때마다 ref를 읽으니 앞서 잡아 둔 핸들에서도 현재 엘리먼트를
-  반환해요.
+- 차트는 마운트될 때 ref를 한 번만 채워요. 메서드는 호출할 때마다 차트의 현재 props와 상태를
+  읽으니 앞서 잡아 둔 핸들도 계속 쓸 수 있고, `ref`에 상태 설정 함수를 넘겨도 돼요.
 - `scrollToDate`와 `scrollToToday`는 `scrollTop`을 바꾸지 않아요. 세로로 스크롤하는 메서드는
   `scrollToTask`뿐이고 대상 행이 고정 헤더 아래에 온전히 보이지 않을 때만 움직여요.
 - 마운트 뒤에 배율을 정하는 prop은 없어요. 코드에서 배율을 정하려면 `setScale`을 호출하세요.

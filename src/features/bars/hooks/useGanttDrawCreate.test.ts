@@ -244,3 +244,37 @@ describe("the click that trails a draw", () => {
     expect(chart.onTaskCreate).not.toHaveBeenCalled();
   });
 });
+
+describe("a chart that changes mid-draw", () => {
+  it("proposes the task to the onTaskCreate passed last", async () => {
+    const chart = await mountChart();
+    const latest = vi.fn();
+    await chart.press(10);
+    await move(200);
+
+    await chart.rerender(
+      createElement(Gantt, { tasks: TASKS, rowHeight: ROW_HEIGHT, onTaskCreate: latest })
+    );
+    await release(200);
+
+    expect(chart.onTaskCreate).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Escape during a draw", () => {
+  it("cancels the draw and leaves the selection and the open panel alone", async () => {
+    const chart = await mountChart({ showDetail: true });
+    await chart.selectA();
+    await chart.press(10);
+    await move(200);
+
+    await keydown("Escape", document.body, { cancelable: true });
+    await release(200);
+    await click(chart.content);
+
+    expect(chart.onTaskCreate).not.toHaveBeenCalled();
+    expect(chart.selections()).toEqual(["a"]);
+    expect(chart.host.querySelector(".gantt-detail-open")).not.toBeNull();
+  });
+});

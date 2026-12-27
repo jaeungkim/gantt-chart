@@ -1,4 +1,4 @@
-import { CSSProperties, useCallback, useEffect, useState } from "react";
+import { Fragment, CSSProperties, useCallback, useEffect, useState } from "react";
 import dayjs from "core/dates";
 import { useGanttStoreApi } from "shared/context";
 import { useLatestRef } from "shared/hooks/useLatestRef";
@@ -69,6 +69,7 @@ function DetailInput({ value, commit, ...rest }: DetailInputProps) {
       onChange={(event) => setDraft(event.target.value)}
       onBlur={submit}
       onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
         if (event.key === "Enter") {
           event.preventDefault();
           submit();
@@ -189,7 +190,7 @@ export default function GanttDetailPanel({
       {render ? (
         render({ task, close: onClose, scale, update })
       ) : (
-        <>
+        <Fragment key={task.id}>
           <header className="gantt-detail-header">
             {editable.name ? (
               <DetailInput
@@ -269,7 +270,7 @@ export default function GanttDetailPanel({
               </ul>
             </section>
           )}
-        </>
+        </Fragment>
       )}
     </aside>
   );

@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { sortTasksBySequence } from "core/reorder";
 import { buildGanttRows } from "features/rows/utils/rows";
 import { useGanttRowDrag } from "features/task-list/hooks/useGanttRowDrag";
 import { useGanttTaskMove } from "features/task-list/hooks/useGanttTaskMove";
@@ -159,6 +160,34 @@ describe("row drop targets", () => {
     pointer("pointermove", y);
     expect(store.getState().reorderDraft).not.toBeNull();
     page.chartTop = -300;
+    pointer("pointerup", y);
+
+    expect(onTasksChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("a row drop after something changed mid-drag", () => {
+  it("lands where the indicator is when a task arrived during the drag", () => {
+    const { store, press, pointer, rowTop, onTasksChange } = mountDrag(8, 0);
+    const y = rowTop(5) + 2;
+
+    press(0);
+    pointer("pointermove", y);
+    const before = store.getState().rawTasks;
+    store.setState({ rawTasks: [{ ...before[0], id: "new", sequence: "0" }, ...before] });
+    pointer("pointerup", y);
+
+    const ids = sortTasksBySequence(onTasksChange.mock.lastCall![0] as Task[]).map((t) => t.id);
+    expect(ids).toEqual(["new", "t2", "t3", "t4", "t5", "t1", "t6", "t7", "t8"]);
+  });
+
+  it("drops nothing when a scroll left blank space under the pointer", () => {
+    const { page, press, pointer, rowTop, onTasksChange } = mountDrag(2, 0);
+    const y = rowTop(1) + ROW - 2;
+
+    press(0);
+    pointer("pointermove", y);
+    page.chartTop = -ROW;
     pointer("pointerup", y);
 
     expect(onTasksChange).not.toHaveBeenCalled();

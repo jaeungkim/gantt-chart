@@ -22,6 +22,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useLatestRef } from "shared/hooks/useLatestRef";
 import { useGanttCollapse } from "features/rows/hooks/useGanttCollapse";
 import {
   defaultTaskDraft,
@@ -360,15 +361,26 @@ function GanttChart(
     zoomTo,
     geometry,
   });
+  const handleRef = useLatestRef<GanttHandle>({
+    ...scrollApi,
+    openDetail: detail.open,
+    closeDetail: detail.close,
+    addTask: proposeTask,
+  });
   useImperativeHandle(
     forwardedRef,
     () => ({
-      ...scrollApi,
-      openDetail: detail.open,
-      closeDetail: detail.close,
-      addTask: proposeTask,
+      scrollToDate: (...args) => handleRef.current.scrollToDate(...args),
+      scrollToToday: (...args) => handleRef.current.scrollToToday(...args),
+      scrollToTask: (...args) => handleRef.current.scrollToTask(...args),
+      setScale: (...args) => handleRef.current.setScale(...args),
+      zoomToFit: () => handleRef.current.zoomToFit(),
+      getScrollElement: () => handleRef.current.getScrollElement(),
+      openDetail: (...args) => handleRef.current.openDetail(...args),
+      closeDetail: () => handleRef.current.closeDetail(),
+      addTask: () => handleRef.current.addTask(),
     }),
-    [scrollApi, detail.open, detail.close, proposeTask]
+    [handleRef]
   );
 
   useGanttInitialScroll(initialScrollTo, bottomRowCells, scrollApi);
