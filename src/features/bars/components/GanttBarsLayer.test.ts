@@ -253,7 +253,7 @@ describe("lane neighbours keep their own edges", () => {
     expect(
       rules(".gantt-task-bar.selected:not(:hover) .gantt-link-handle.crowded").some(disarmed)
     ).toBe(true);
-    const touch = css.slice(css.indexOf("@media (hover: none) {"));
+    const touch = css.slice(css.lastIndexOf("@media (hover: none) {"));
     expect(
       rules(".gantt-task-bar .gantt-link-handle.crowded", touch.slice(0, touch.indexOf("\n}\n"))).some(
         disarmed

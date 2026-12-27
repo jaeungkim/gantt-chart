@@ -84,7 +84,7 @@ Centring measures the viewport with the pinned task list pane subtracted. Horizo
 
 Every scroll method returns with no error and no console output. An out-of-range date, an unknown task id or a chart that has not mounted is safe to call while data loads.
 
-`scrollToTask` searches the rendered rows, so a task under a collapsed parent stays out of reach until you expand it.
+`scrollToTask` searches the rendered rows, so a task under a collapsed parent stays out of reach until you expand it. On screens up to 480px wide, pass `smooth: false` when you call it together with `openDetail`, or the panel can cover the row.
 
 The first scroll needs no ref. `initialScrollTo` takes `"today"` or a date string, and the chart opens there. Unless both ends are pinned, the chart opens again when its list becomes empty and when the first tasks with dates arrive. Other data updates leave the scroll alone. Without it, or when the date is outside the timeline, the chart opens at `visibleStart` or at its earliest task.
 

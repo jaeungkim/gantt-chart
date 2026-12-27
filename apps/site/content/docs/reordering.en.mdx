@@ -33,7 +33,7 @@ A task's own `allowReorder` wins over the chart's, and `readOnly: true` on a tas
 
 The chart's `readOnly` is not consulted, because reordering has no permissive default to fall back to. See [interaction configuration](ref/interaction-config) for the precedence.
 
-A draggable row shows a grip on its left edge on hover. A row that cannot move keeps a blank spacer there, so its text stays aligned.
+A draggable row shows a grip on its left edge on hover, and always on touch screens. A row that cannot move keeps a blank spacer there, so its text stays aligned.
 
 A drag starts on the grip only. A click anywhere else in the row is an ordinary row click, and `Escape` returns a dragged row to its place.
 

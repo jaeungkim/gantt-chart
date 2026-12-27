@@ -119,7 +119,7 @@ import { ReactGanttChart, type GanttProps } from '@jaeungkim/gantt-chart';
 | prop | 타입 | 기본값 | 설명 |
 |---|---|---|---|
 | `renderDetail` | `GanttDetailRenderer` | 없음 | 고정 패널의 본문을 바꾸고 패널을 켜요. 생략하면 내장 본문을 써요. [상세 패널](../detail-panel)과 [상세 렌더러](renderers) 참고. |
-| `showDetail` | `boolean` | `renderDetail !== undefined` | 타임라인 오른쪽에 붙는 패널을 보여줘요. [상세 패널](../detail-panel) 참고. |
+| `showDetail` | `boolean` | `renderDetail !== undefined` | 차트에 붙는 상세 패널을 보여줘요. [상세 패널](../detail-panel) 참고. |
 | `detailTaskId` | `string \| null` | 없음 | 제어 모드로 열 작업이고 `null`이면 닫혀요. 생략하면 차트가 직접 관리해요. [상세 패널](../detail-panel) 참고. |
 | `onDetailChange` | `(task: TaskTransformed \| null) => void` | 없음 | 제어 여부와 상관없이 클릭이나 `Escape`, ref, `renderDetail`이 받는 `close`로 패널을 열거나 닫을 때 호출돼요. [상세 패널](../detail-panel) 참고. |
 

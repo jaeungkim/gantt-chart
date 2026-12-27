@@ -146,7 +146,9 @@ the panel is off, and ignore an unknown id. `openDetail` reaches collapsed rows 
   selection as well.
 - `--gantt-detail-width` sets the width, and the timeline absorbs the change. There is no drag
   handle and no width prop. See [Theming](theming).
-- The panel shows one task at a time, docked on the right and opened by a single click. There is
-  no double click mode, trigger prop, tab list or other placement.
+- The panel docks on the right. On screens up to 480px wide it docks below the chart at half its
+  height, and `--gantt-detail-width` does not apply.
+- The panel shows one task at a time and opens on a single click. There is no double click mode,
+  trigger prop, tab list or other placement.
 
 Props and defaults: [GanttProps](ref/props).

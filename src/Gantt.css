@@ -36,6 +36,16 @@
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--gantt-border) transparent;
+  scroll-padding-top: 74px;
+}
+
+.gantt-main:has(> .gantt-scroll-container:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  border: 2px solid var(--gantt-accent);
+  pointer-events: none;
 }
 
 .gantt-body {

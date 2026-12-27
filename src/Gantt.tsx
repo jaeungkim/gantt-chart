@@ -41,7 +41,7 @@ import { useGanttWheelZoom } from "features/timeline/hooks/useGanttWheelZoom";
 import { useResolvedTheme } from "shared/hooks/useResolvedTheme";
 import { GanttStoreContext, useGanttStore, useGanttStoreApi } from "shared/context";
 import { createGanttStore, snapshotTasks } from "shared/store";
-import { DEFAULT_GRID_WIDTH, resolveGeometry } from "shared/constants";
+import { DEFAULT_GRID_WIDTH, HEADER_HEIGHT, resolveGeometry } from "shared/constants";
 import {
   canCreateTasks,
   GanttInteractionConfig,
@@ -360,6 +360,16 @@ function GanttChart(
   }));
   useImperativeHandle(forwardedRef, () => handle, [handle]);
 
+  const uncoverDetailRow = (panel: HTMLElement) => {
+    if (getComputedStyle(panel.parentElement!).flexDirection !== "column") return;
+    const row = rowTasks.find((task) => task.id === slide.task?.id);
+    const el = scrollRef.current;
+    if (!row || !el) return;
+    const covered =
+      HEADER_HEIGHT + row.order * geometry.rowHeight - el.scrollTop - el.clientHeight;
+    if (covered > 0 && covered < panel.offsetHeight + geometry.rowHeight) el.scrollTop += covered;
+  };
+
   const handleContentClick = (event: React.MouseEvent) => {
     if (consumeDrawClick() || event.target !== event.currentTarget) return;
     select(null);
@@ -394,7 +404,11 @@ function GanttChart(
                   hierarchy={hierarchy}
                   collapsedIds={collapse.collapsedIds}
                   onToggleCollapse={collapse.toggle}
-                  onRowClick={activateTask}
+                  onRowClick={
+                    onTaskClick || (selectable ?? onTaskSelect) || detailEnabled
+                      ? activateTask
+                      : undefined
+                  }
                   onRowDoubleClick={onTaskDoubleClick}
                   reorderEnabled={reorderEnabled}
                   interaction={interaction}
@@ -505,6 +519,7 @@ function GanttChart(
             onTasksChange={onTasksChange}
             render={renderDetail}
             open={slide.open}
+            onOpened={uncoverDetailRow}
           />
         )}
       </div>

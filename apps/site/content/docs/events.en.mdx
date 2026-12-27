@@ -98,8 +98,8 @@ selection and the detail panel alone. A draw shorter than 4px is still a click o
 timeline.
 
 A row drag that ends in a valid drop also drops its closing click, even when `onTaskMove` vetoes
-the move. A finished reorder fires no `onTaskClick`, selects nothing and opens no panel. A grip
-press that drops nowhere valid is still a click on its row.
+the move. A finished reorder fires no `onTaskClick`, selects nothing and opens no panel. A
+press on the grip is never a click on its row, wherever it is released.
 
 The collapse control and the connector dots stop their own clicks, so expanding a row or starting
 a link fires no `onTaskClick` and selects nothing.

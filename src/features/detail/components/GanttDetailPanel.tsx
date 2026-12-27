@@ -1,4 +1,13 @@
-import { Fragment, CSSProperties, useCallback, useEffect, useState } from "react";
+import {
+  Fragment,
+  CSSProperties,
+  useCallback,
+  useEffect,
+  useInsertionEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import dayjs from "core/dates";
 import { useGanttStoreApi } from "shared/context";
 import { useLatestRef } from "shared/hooks/useLatestRef";
@@ -32,6 +41,7 @@ interface GanttDetailPanelProps {
   onTasksChange?: (updatedTasks: Task[]) => void;
   render?: GanttDetailRenderer;
   open: boolean;
+  onOpened: (panel: HTMLElement) => void;
 }
 
 interface DetailInputProps {
@@ -146,6 +156,7 @@ export default function GanttDetailPanel({
   onTasksChange,
   render,
   open,
+  onOpened,
 }: GanttDetailPanelProps) {
   const storeApi = useGanttStoreApi();
   const closeRef = useLatestRef(onClose);
@@ -159,6 +170,23 @@ export default function GanttDetailPanel({
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, [closeRef]);
+
+  const panelRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<HTMLElement>(null);
+  const inPanel = () => panelRef.current?.contains(document.activeElement);
+  // An insertion effect still sees the name focused, before an autoFocus field in renderDetail takes over.
+  useInsertionEffect(() => {
+    if (!inPanel()) openerRef.current = document.querySelector(".gantt-grid-cell-text:focus-visible");
+  }, [task.id]);
+  useLayoutEffect(() => {
+    if (openerRef.current && !inPanel()) panelRef.current?.focus({ preventScroll: true });
+  }, [task.id]);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    return () => {
+      if (panel?.contains(document.activeElement)) openerRef.current?.focus();
+    };
+  }, []);
 
   const update = useCallback(
     (patch: Partial<Omit<Task, "id">>) => {
@@ -186,7 +214,14 @@ export default function GanttDetailPanel({
   }));
 
   return (
-    <aside className={open ? "gantt-detail gantt-detail-open" : "gantt-detail"}>
+    <aside
+      ref={panelRef}
+      tabIndex={-1}
+      className={open ? "gantt-detail gantt-detail-open" : "gantt-detail"}
+      onTransitionEnd={(event) => {
+        if (open && event.target === event.currentTarget) onOpened(event.currentTarget);
+      }}
+    >
       {render ? (
         render({ task, close: onClose, scale, update })
       ) : (

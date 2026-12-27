@@ -46,13 +46,8 @@ export function useGanttRowDrag({
   const startDrag = (
     taskId: string,
     pointerId: number,
-    pointerType: string,
-    element: HTMLElement
+    pointerType: string
   ) => {
-    try {
-      element.setPointerCapture(pointerId);
-    } catch {}
-
     const releaseTouchScroll =
       pointerType === "mouse" ? null : suppressTouchScroll();
     const previousCursor = document.body.style.cursor;
@@ -122,9 +117,6 @@ export function useGanttRowDrag({
       document.removeEventListener("pointerup", handlePointerUp);
       document.removeEventListener("pointercancel", handlePointerCancel);
       document.removeEventListener("keydown", handleKeyDown, true);
-      try {
-        element.releasePointerCapture(pointerId);
-      } catch {}
       cleanupRef.current = null;
       storeApi.setState({ reorderDraft: null });
     };
@@ -174,14 +166,16 @@ export function useGanttRowDrag({
     const task = rowsRef.current[rowIndex]?.tasks[0];
     if (!task) return;
 
-    const element = event.currentTarget as HTMLElement;
     const { pointerId, pointerType } = event;
+    try {
+      event.currentTarget.setPointerCapture(pointerId);
+    } catch {}
 
     pendingRef.current = armPointerGesture(
       { pointerType, pointerId, clientX: event.clientX, clientY: event.clientY },
       () => {
         pendingRef.current = null;
-        startDrag(task.id, pointerId, pointerType, element);
+        startDrag(task.id, pointerId, pointerType);
       }
     );
   };

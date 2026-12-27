@@ -45,8 +45,9 @@ Consider these boundaries when planning an integration:
 - There is no built-in PDF, image or spreadsheet export, or dedicated print layout.
 - Date labels can be localized. Built-in interface text remains English, and RTL layout is not supported.
   See [Locale and date formats](i18n).
-- Bars and rows take no keyboard focus, and every drag needs a pointer.
-  The chart sets no ARIA roles and makes no screen reader announcements.
+- Every drag needs a pointer, and bars take no keyboard focus. When a row click does something, the
+  task name in the list is a button, so `Tab` and `Enter` select the task and open the detail panel.
+  Apart from those task name buttons, the chart sets no ARIA roles. It makes no screen reader announcements.
   The task list's grip and expander buttons, the detail panel's name field and close button, and the link menu's delete button carry English `aria-label`s.
 
 For data operations outside the chart, the package also exports [tree and calendar helpers](headless-core).
