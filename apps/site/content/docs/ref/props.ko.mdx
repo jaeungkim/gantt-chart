@@ -24,7 +24,7 @@ import { ReactGanttChart, type GanttProps } from '@jaeungkim/gantt-chart';
 
 | prop | 타입 | 기본값 | 설명 |
 |---|---|---|---|
-| `height` | `number \| string` | `600` | 차트 높이예요. px 숫자나 CSS 길이를 넘기세요. [빠른 시작](../quick-start) 참고. |
+| `height` | `number \| string` | `600` | 차트 높이예요. px 숫자나 CSS 길이를 넘기세요. 퍼센트를 쓰려면 부모에 높이가 있어야 해요. 부모가 세로 flex 안에서 늘어나거나 `1fr` 행을 채운다면 부모에 `min-height: 0`도 주세요. [빠른 시작](../quick-start) 참고. |
 | `width` | `number \| string` | `"100%"` | 차트 너비예요. px 숫자나 CSS 길이를 넘기세요. [빠른 시작](../quick-start) 참고. |
 | `rowHeight` | `number` | `38` | 두 패널의 모든 행 높이(px)예요. 양의 유한한 숫자가 아니면 `38`을 그대로 써요. 73px 헤더 높이는 바뀌지 않아요. [스타일링](../styling) 참고. |
 | `barHeight` | `number` | `Math.round(rowHeight * 28 / 38)` | 작업 막대의 높이(px)예요. `rowHeight - 4`를 넘지 않고 `1`보다 작아지지 않아요. [스타일링](../styling) 참고. |

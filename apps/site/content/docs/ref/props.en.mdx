@@ -25,7 +25,7 @@ the prop drives stays off.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `height` | `number \| string` | `600` | Chart height, a number in px or any CSS length. See [Quick start](../quick-start). |
+| `height` | `number \| string` | `600` | Chart height, a number in px or any CSS length. A percentage needs a parent with a height of its own. If that parent flexes in a column or fills a `1fr` row, also give it `min-height: 0`. See [Quick start](../quick-start). |
 | `width` | `number \| string` | `"100%"` | Chart width, a number in px or any CSS length. See [Quick start](../quick-start). |
 | `rowHeight` | `number` | `38` | Height of every row in both panes, in px. Anything but a positive finite number keeps `38`. The 73px header keeps its height. See [Styling](../styling). |
 | `barHeight` | `number` | `Math.round(rowHeight * 28 / 38)` | Height of a task bar, in px. It is capped at `rowHeight - 4` and never drops below `1`. See [Styling](../styling). |
