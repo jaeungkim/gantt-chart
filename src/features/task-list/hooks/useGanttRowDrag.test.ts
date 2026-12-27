@@ -112,7 +112,7 @@ function mountDrag(count: number, scrollTop: number) {
       currentTarget: grip,
     } as unknown as React.PointerEvent);
 
-  return { drag, store, page, container, frame: () => runFrame(), grip, press, pointer, rowTop, onTasksChange };
+  return { drag, store, rows, page, container, frame: () => runFrame(), grip, press, pointer, rowTop, onTasksChange };
 }
 
 afterEach(() => {
@@ -258,17 +258,27 @@ describe("a row drop after something changed mid-drag", () => {
     expect(ids).toEqual(["new", "t2", "t3", "t4", "t5", "t1", "t6", "t7", "t8"]);
   });
 
-  it("drops nothing when a scroll left blank space under the pointer", () => {
-    const { page, press, pointer, rowTop, onTasksChange } = mountDrag(2, 0);
+  it("drops nothing once every task is gone", () => {
+    const { press, pointer, rows, rowTop, onTasksChange } = mountDrag(2, 0);
     const y = rowTop(1) + ROW - 2;
 
     press(0);
     pointer("pointermove", y);
-    page.chartTop = -ROW;
+    rows.length = 0;
     pointer("pointerup", y);
 
     expect(onTasksChange).not.toHaveBeenCalled();
   });
+});
+
+it("shows the row as picked up once a finger has held the grip", () => {
+  vi.useFakeTimers();
+  const { store, press } = mountDrag(8, 0);
+
+  press(2, "touch");
+  expect(store.getState().reorderDraft).toBeNull();
+  vi.advanceTimersByTime(TOUCH_LONG_PRESS_MS);
+  expect(store.getState().reorderDraft).toMatchObject({ taskId: "t3", rejection: "no-op" });
 });
 
 describe("the click that closes a row drag", () => {

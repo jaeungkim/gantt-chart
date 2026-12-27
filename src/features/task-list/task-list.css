@@ -166,7 +166,6 @@
   left: 0;
   right: 0;
   height: 2px;
-  margin-top: -1px;
   color: var(--gantt-accent);
   background: currentColor;
   pointer-events: none;
@@ -174,7 +173,6 @@
 
 .gantt-grid-drop.child {
   height: auto;
-  margin-top: 0;
   background: none;
   border-radius: 3px;
   box-shadow: inset 0 0 0 2px currentColor;
