@@ -80,8 +80,8 @@ labels when neither a `formats` override nor a `locale` applies.
 | `day` | `d.format('HH')` | `d.format('MMM D, YYYY')` | `'MMM D, YYYY HH:mm [UTC]'` | `'HH:mm [UTC]'` |
 | `week` | `d.format('D')` | `d.format('MMM YYYY')` | `'MMM D, YYYY'` | `'MMM D'` |
 | `month` | `d.format('MMM D')` | `d.format('MMM YYYY')` | `'MMM D, YYYY'` | `'MMM D'` |
-| `quarter` | `d.format('MMM')` | `` `Q${quarterOfYear(d)} ${d.format('YYYY')}` `` | `'MMM YYYY'` | `'MMM YYYY'` |
-| `year` | `d.format('MMM')` | `d.format('YYYY')` | `'MMM YYYY'` | `'MMM YYYY'` |
+| `quarter` | `d.format('MMM')` | `` `Q${quarterOfYear(d)} ${d.format('YYYY')}` `` | `'MMM D, YYYY'` | `'MMM D'` |
+| `year` | `d.format('MMM')` | `d.format('YYYY')` | `'MMM D, YYYY'` | `'MMM D'` |
 
 With `firstDayOfWeek` set, the `week` scale takes its header from the `day` row.
 
@@ -94,9 +94,8 @@ detail panel's Start and End fields both print it. The panel prints it only wher
 are not editable. An editable field is a native `<input type="date">` showing `YYYY-MM-DD`. See
 [Detail panel](../detail-panel).
 
-The readout string is the compact per-scale variant used by the header drag readout. Where the
-chart writes the readout and why the shorter strings drop the year are in
-[Locale and date formats](../i18n).
+The readout string is the compact per-scale variant used by the header drag readout. See
+[Locale and date formats](../i18n) for where the chart writes it.
 
 ## GanttScaleFormat
 
