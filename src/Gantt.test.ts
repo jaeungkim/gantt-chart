@@ -7,7 +7,7 @@ import type { GanttHandle, GanttProps } from "./props";
 import type { GanttScaleKey } from "shared/types";
 import type { Task } from "core/types";
 import { HEADER_HEIGHT } from "shared/constants";
-import { click, keydown, pointer, render } from "shared/testing/dom";
+import { click, dispatch, keydown, pointer, render } from "shared/testing/dom";
 
 const ROW_HEIGHT = 40;
 
@@ -372,5 +372,36 @@ describe("a link dropped after the host re-rendered", () => {
 
     expect([first.onDependencyCreate, first.onTasksChange].map((fn) => fn.mock.calls.length)).toEqual([0, 0]);
     expect([latest.onDependencyCreate, latest.onTasksChange].map((fn) => fn.mock.calls.length)).toEqual([1, 1]);
+  });
+});
+
+describe("the task list", () => {
+  it("makes a task name a button only when a row click does something", async () => {
+    const names = async (props: GanttProps) => {
+      const { host } = await render(createElement(Gantt, { tasks: TWO_TASKS, showTaskList: true, ...props }));
+      return [...host.querySelectorAll('.gantt-grid [role="button"]')].map((button) => button.textContent);
+    };
+    expect(await names({})).toEqual([]);
+    expect(await names({ selectable: false, onTaskSelect: () => {} })).toEqual([]);
+    expect(await names({ onTaskClick: () => {} })).toEqual(["A", "B"]);
+  });
+
+  it("lets the browser move focus to a pressed grip, which commits an open panel field", async () => {
+    const { host } = await render(createElement(Gantt, { tasks: TWO_TASKS, showTaskList: true, allowReorder: true }));
+    const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    await dispatch(host.querySelector("button.gantt-grid-grip")!, press);
+
+    expect(press.defaultPrevented).toBe(false);
+  });
+
+  it("does not click the row when only its grip is pressed", async () => {
+    const onTaskClick = vi.fn();
+    const { host } = await render(
+      createElement(Gantt, { tasks: TWO_TASKS, showTaskList: true, allowReorder: true, onTaskClick })
+    );
+    await click(host.querySelector(".gantt-grid-grip")!);
+    expect(onTaskClick).not.toHaveBeenCalled();
+    await click(host.querySelector(".gantt-grid-row")!);
+    expect(onTaskClick).toHaveBeenCalledTimes(1);
   });
 });

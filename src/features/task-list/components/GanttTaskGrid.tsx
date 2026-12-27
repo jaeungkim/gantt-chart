@@ -114,12 +114,15 @@ export default function GanttTaskGrid({
                     (canReorder ? (
                       <button
                         type="button"
+                        tabIndex={-1}
                         className="gantt-grid-grip"
                         aria-label="Drag to reorder"
                         onPointerDown={(e) => {
                           e.stopPropagation();
                           onGripPointerDown(virtualRow.index, e);
                         }}
+                        onClick={(e) => e.stopPropagation()}
+                        onDoubleClick={(e) => e.stopPropagation()}
                       >
                         <svg viewBox="0 0 12 12">
                           <circle cx="4.5" cy="2.5" r="1.1" />
@@ -146,7 +149,8 @@ export default function GanttTaskGrid({
                         className={`gantt-grid-expander${
                           collapsed ? "" : " open"
                         }`}
-                        aria-label={collapsed ? "Expand" : "Collapse"}
+                        aria-expanded={!collapsed}
+                        aria-label={`${collapsed ? "Expand" : "Collapse"} ${task.name}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           onToggleCollapse(row.id);
@@ -160,7 +164,23 @@ export default function GanttTaskGrid({
                   ) : (
                     <span className="gantt-grid-expander-spacer" />
                   )}
-                  <span className="gantt-grid-cell-text">{task.name}</span>
+                  {/* Not a <button>, because Safari cannot select text inside one. */}
+                  <span
+                    role={onRowClick && "button"}
+                    tabIndex={onRowClick && 0}
+                    className="gantt-grid-cell-text"
+                    onClick={(e) => {
+                      // Lets Space scroll the chart after a mouse click instead of clicking again.
+                      if (e.detail && getSelection()?.isCollapsed) e.currentTarget.blur();
+                    }}
+                    onKeyDown={(e) => {
+                      if ((e.key !== "Enter" && e.key !== " ") || e.metaKey || e.ctrlKey) return;
+                      e.preventDefault();
+                      e.currentTarget.click();
+                    }}
+                  >
+                    {task.name}
+                  </span>
                   {row.tasks.length > 1 && (
                     <span className="gantt-grid-lane-count">
                       +{row.tasks.length - 1}

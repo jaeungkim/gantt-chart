@@ -120,7 +120,7 @@ the prop drives stays off.
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `renderDetail` | `GanttDetailRenderer` | `none` | Replaces the docked panel's body and turns the panel on. Omitted, the built-in body is used. See [Detail panel](../detail-panel) and [Detail renderer](renderers). |
-| `showDetail` | `boolean` | `renderDetail !== undefined` | Shows the panel docked to the right of the timeline. See [Detail panel](../detail-panel). |
+| `showDetail` | `boolean` | `renderDetail !== undefined` | Shows the docked detail panel. See [Detail panel](../detail-panel). |
 | `detailTaskId` | `string \| null` | `none` | Controlled open task, `null` for closed. Omitted, the chart keeps its own. See [Detail panel](../detail-panel). |
 | `onDetailChange` | `(task: TaskTransformed \| null) => void` | `none` | Fires when a click, `Escape`, the ref or the `close` that `renderDetail` receives opens or closes the panel, controlled or not. See [Detail panel](../detail-panel). |
 

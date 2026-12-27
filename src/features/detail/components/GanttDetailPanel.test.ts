@@ -60,7 +60,7 @@ async function openPanel(props: Partial<GanttProps> = {}) {
   return { host, onDetailChange, onTasksChange, closes };
 }
 
-const panel = (host: Element) => host.querySelector("aside.gantt-detail");
+const panel = (host: Element) => host.querySelector<HTMLElement>("aside.gantt-detail");
 
 async function type(input: HTMLInputElement, value: string) {
   await act(async () => {
@@ -291,5 +291,76 @@ describe("an uncommitted draft", () => {
 
     expect(start().value).toBe("2026-09-08");
     expect(onTasksChange).not.toHaveBeenCalled();
+  });
+});
+
+it("scrolls the open task's row out from under a panel docked below the chart", async () => {
+  const { host } = await openPanel();
+  const scroller = host.querySelector(".gantt-scroll-container")!;
+  const aside = panel(host) as HTMLElement;
+  Object.defineProperty(scroller, "clientHeight", { value: 90 });
+  Object.defineProperty(aside, "offsetHeight", { value: 20 });
+  const finishOpening = () => dispatch(aside, new Event("transitionend", { bubbles: true }));
+
+  await finishOpening();
+  expect(scroller.scrollTop).toBe(0);
+  aside.parentElement!.style.flexDirection = "column";
+  await finishOpening();
+  expect(scroller.scrollTop).toBe(21);
+});
+
+describe("from the keyboard", () => {
+  it("opens on a task name in the list, takes focus, and gives it back on close", async () => {
+    const { host } = await render(createElement(Gantt, chartProps({ showTaskList: true })));
+    const name = [...host.querySelectorAll<HTMLElement>('[role="button"]')].find((b) => b.textContent === "Build")!;
+
+    name.focus();
+    await dispatch(name, new KeyboardEvent("keydown", { key: "Enter", metaKey: true, bubbles: true }));
+    expect(panel(host)).toBeNull();
+
+    await keydown("Enter", name);
+    await settle();
+    expect(document.activeElement).toBe(panel(host));
+
+    await click(host.querySelector('.gantt-task-bar[data-task-id="design"]')!);
+    await settle();
+    expect(document.activeElement).toBe(panel(host));
+
+    await keydown("Escape");
+    await settle();
+    expect(panel(host)).toBeNull();
+    expect(document.activeElement).toBe(name);
+  });
+
+  it("gives focus back when a field in renderDetail took it on opening", async () => {
+    const renderDetail = () => createElement("input", { autoFocus: true, id: "custom" });
+    const { host } = await render(createElement(Gantt, chartProps({ showTaskList: true, renderDetail })));
+    const name = [...host.querySelectorAll<HTMLElement>('[role="button"]')].find((b) => b.textContent === "Build")!;
+
+    name.focus();
+    await keydown("Enter", name);
+    await settle();
+    expect(document.activeElement?.id).toBe("custom");
+
+    await keydown("Escape");
+    await settle();
+    expect(document.activeElement).toBe(name);
+  });
+
+  it("does not go back to that name once the mouse has opened another task", async () => {
+    const { host } = await render(createElement(Gantt, chartProps({ showTaskList: true })));
+    const name = [...host.querySelectorAll<HTMLElement>('[role="button"]')].find((b) => b.textContent === "Build")!;
+    name.focus();
+    await keydown("Enter", name);
+    await settle();
+
+    panel(host)!.blur();
+    await click(host.querySelector('.gantt-task-bar[data-task-id="design"]')!);
+    host.querySelector<HTMLElement>(".gantt-detail-close")!.focus();
+    await click(host.querySelector(".gantt-detail-close")!);
+    await settle();
+
+    expect(panel(host)).toBeNull();
+    expect(document.activeElement).not.toBe(name);
   });
 });

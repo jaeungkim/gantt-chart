@@ -83,12 +83,12 @@ describe("icon-only buttons", () => {
     const { find } = await renderGrid({ allowReorder: true });
 
     expect(find("gantt-grid-grip").getAttribute("aria-label")).toBe("Drag to reorder");
-    expect(find("gantt-grid-expander").getAttribute("aria-label")).toBe("Collapse");
+    expect(find("gantt-grid-expander").getAttribute("aria-label")).toBe("Collapse Phase 1");
   });
 
   it("offer to expand a collapsed row", async () => {
     const { find } = await renderGrid({ defaultCollapsedIds: ["p"] });
 
-    expect(find("gantt-grid-expander").getAttribute("aria-label")).toBe("Expand");
+    expect(find("gantt-grid-expander").getAttribute("aria-label")).toBe("Expand Phase 1");
   });
 });

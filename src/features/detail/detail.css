@@ -9,6 +9,7 @@
   border-left: 0 solid var(--gantt-border);
   background: var(--gantt-background);
   color: var(--gantt-foreground);
+  outline: none;
   transition:
     flex-basis 200ms ease,
     padding 200ms ease,
@@ -49,8 +50,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: border-color var(--gantt-transition-fast),
-    box-shadow var(--gantt-transition-fast);
 }
 
 input.gantt-detail-title:hover {
@@ -151,8 +150,6 @@ input.gantt-detail-title:hover {
   font: inherit;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  transition: border-color var(--gantt-transition-fast),
-    box-shadow var(--gantt-transition-fast);
 }
 
 .gantt-detail-input::-webkit-calendar-picker-indicator {
@@ -163,10 +160,14 @@ input.gantt-detail-title:hover {
 
 .gantt-detail-title:focus-visible,
 .gantt-detail-input:focus-visible,
-.gantt-detail-close:focus-visible {
-  outline: none;
-  border-color: var(--gantt-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gantt-accent) 30%, transparent);
+.gantt-detail-close:focus-visible,
+input.gantt-detail-progress:focus-visible {
+  outline: 2px solid var(--gantt-accent);
+  outline-offset: -1px;
+}
+
+input.gantt-detail-progress:focus-visible {
+  outline-offset: 6px;
 }
 
 .gantt-detail-progress {
@@ -199,7 +200,6 @@ input.gantt-detail-progress::-webkit-slider-thumb {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   appearance: none;
   -webkit-appearance: none;
-  transition: box-shadow var(--gantt-transition-fast);
 }
 
 input.gantt-detail-progress::-moz-range-thumb {
@@ -213,18 +213,6 @@ input.gantt-detail-progress::-moz-range-thumb {
 
 input.gantt-detail-progress::-moz-range-track {
   background: none;
-}
-
-input.gantt-detail-progress:focus-visible {
-  outline: none;
-}
-
-input.gantt-detail-progress:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gantt-accent) 35%, transparent);
-}
-
-input.gantt-detail-progress:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gantt-accent) 35%, transparent);
 }
 
 .gantt-detail-deps {
@@ -262,4 +250,46 @@ input.gantt-detail-progress:focus-visible::-moz-range-thumb {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .gantt-task-bar,
+  .gantt-detail-progress {
+    border: 1px solid;
+  }
+
+  .gantt-task-bar .gantt-progress-fill,
+  .gantt-task-bar.summary .gantt-progress-fill,
+  .gantt-today-marker,
+  .gantt-today-dot,
+  .gantt-grid-drop {
+    background: Highlight;
+  }
+
+  .gantt-grid-row.selected,
+  .gantt-grid-drop.child {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media (max-width: 480px) {
+  .gantt-layout {
+    flex-direction: column;
+  }
+
+  .gantt-detail {
+    padding: 0 16px;
+  }
+
+  .gantt-detail > * {
+    min-width: 0;
+  }
+
+  .gantt-detail-open {
+    flex-basis: 50%;
+    padding: 16px;
+    border-top: 1px solid var(--gantt-border);
+    border-left-width: 0;
+  }
 }
