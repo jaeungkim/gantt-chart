@@ -241,6 +241,15 @@ describe("an uncommitted draft", () => {
     expect(closes()).toBe(0);
   });
 
+  it.each([true, false])("keeps its Escape from the page around the chart (composing: %s)", async (isComposing) => {
+    const { host } = await openPanel();
+    const onPageKeyDown = vi.fn();
+    document.body.addEventListener("keydown", onPageKeyDown, { once: true });
+
+    await keydown("Escape", host.querySelector('input[aria-label="Task name"]')!, { isComposing });
+    expect(onPageKeyDown).not.toHaveBeenCalled();
+  });
+
   it("survives an IME's Escape in an input outside the chart", async () => {
     const { closes } = await openPanel();
     const search = document.body.appendChild(document.createElement("input"));
