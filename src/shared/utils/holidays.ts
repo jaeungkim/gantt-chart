@@ -4,14 +4,14 @@ import type { Holiday } from "shared/types";
 const FORMAT = "YYYY-MM-DD";
 const MAX_HOLIDAY_DAYS = 366;
 
-interface HolidayBand {
+export interface NonWorkingDay {
   key: string;
   label?: string;
   color?: string;
 }
 
 interface HolidayIndex {
-  byDate: Map<string, HolidayBand>;
+  byDate: Map<string, NonWorkingDay>;
   dates: string[];
 }
 
@@ -22,7 +22,7 @@ export function indexHolidays(
 ): HolidayIndex {
   if (!holidays?.length) return EMPTY;
 
-  const byDate = new Map<string, HolidayBand>();
+  const byDate = new Map<string, NonWorkingDay>();
 
   for (const [index, entry] of holidays.entries()) {
     const holiday = typeof entry === "string" ? { date: entry } : entry;

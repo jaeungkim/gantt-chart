@@ -333,6 +333,34 @@ describe("infiniteScroll", () => {
   });
 });
 
+describe("a click that adds a task and scrolls to it", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("scrolls once the chart has the task", async () => {
+    const scrollTo = vi.spyOn(Element.prototype, "scrollTo");
+    const ref = createRef<GanttHandle>();
+    const added: Task = { ...TWO_TASKS[0], id: "new", sequence: "3" };
+    const App = () => {
+      const [tasks, setTasks] = useState(TWO_TASKS);
+      const add = () => {
+        setTasks([...tasks, added]);
+        ref.current!.scrollToTask("new");
+      };
+      return createElement("button", { onClick: add }, createElement(Gantt, { tasks, ref }));
+    };
+    const { host } = await render(createElement(App));
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
+
+    host.querySelector("button")!.click();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(scrollTo).toHaveBeenCalled();
+  });
+});
+
 describe("a DOM without ResizeObserver and Element.scrollTo, such as jsdom", () => {
   const { scrollTo } = Element.prototype;
   afterEach(() => {

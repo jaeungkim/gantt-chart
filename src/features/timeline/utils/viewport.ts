@@ -78,8 +78,6 @@ export function edgeScrollVelocity(
   if (width <= 0) return 0;
 
   const zone = Math.min(EDGE_SCROLL_THRESHOLD, width / 2);
-  if (zone <= 0) return 0;
-
   if (clientX < left + zone) {
     return -EDGE_SCROLL_MAX_PX_PER_FRAME * Math.min(1, (left + zone - clientX) / zone);
   }

@@ -1,21 +1,12 @@
-import {
-  HOVER_CARD_DELAY_MS,
-  MIN_LABEL_INSIDE_WIDTH,
-  MIN_RESIZABLE_WIDTH,
-} from "shared/constants";
+import { HOVER_CARD_DELAY_MS, MIN_LABEL_INSIDE_WIDTH } from "shared/constants";
 import { resizeEdgeAt, useGanttBarDrag } from "features/bars/hooks/useGanttBarDrag";
 import { useGanttLinkDrag } from "features/dependencies/hooks/useGanttLinkDrag";
 import { GanttDependencyChange } from "features/dependencies/types";
-import {
-  CSSProperties,
-  useRef,
-  useState,
-  useCallback,
-  useEffect,
-} from "react";
+import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useGanttStore, useGanttStoreApi } from "shared/context";
 import { GanttBarOptions, GanttGeometry, LinkAnchor } from "shared/types";
 import {
+  drawnWidth,
   GanttInteractionConfig,
   normalizeProgress,
   isMilestone,
@@ -67,23 +58,17 @@ export default function GanttBar({
   const pointerXRef = useRef(0);
 
   const storeApi = useGanttStoreApi();
-  const hoverCardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const cancelHoverCard = useCallback(() => {
-    if (hoverCardTimer.current === null) return;
-    clearTimeout(hoverCardTimer.current);
-    hoverCardTimer.current = null;
-  }, []);
+  const hoverCardTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     const taskId = currentTask.id;
     return () => {
-      cancelHoverCard();
+      clearTimeout(hoverCardTimer.current);
       if (storeApi.getState().hoveredTaskId === taskId) {
         storeApi.setState({ hoveredTaskId: null });
       }
     };
-  }, [currentTask.id, cancelHoverCard, storeApi]);
+  }, [currentTask.id, storeApi]);
 
   const { startLink } = useGanttLinkDrag({
     task: currentTask,
@@ -122,12 +107,8 @@ export default function GanttBar({
   const isHovered = useGanttStore((store) => store.hoveredTaskId === currentTask.id);
   const linking = useGanttStore((store) => store.linkDraft !== null);
 
-  const offsetX = liveOffset?.offsetX ?? 0;
-  const offsetWidth = liveOffset?.offsetWidth ?? 0;
-
-  const finalLeft = currentTask.barLeft + offsetX;
-  const trueWidth = currentTask.barWidth + offsetWidth;
-  const finalWidth = Math.max(trueWidth, MIN_RESIZABLE_WIDTH);
+  const finalLeft = currentTask.barLeft + (liveOffset?.offsetX ?? 0);
+  const finalWidth = drawnWidth(currentTask, liveOffset?.offsetWidth);
   const labelOutside = finalWidth < MIN_LABEL_INSIDE_WIDTH;
 
   const milestone = isMilestone(currentTask);
@@ -142,16 +123,15 @@ export default function GanttBar({
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (consumeDragClick()) return;
-    cancelHoverCard();
+    clearTimeout(hoverCardTimer.current);
     setHovered(false);
     onTaskActivate?.(currentTask, e);
   };
 
-  const restCursor = canMove ? "grab" : "default";
   const barCursor = (() => {
-    if (isDragging) return canMove || canResize ? "grabbing" : restCursor;
+    if (isDragging) return "grabbing";
     if (atResizeEdge && canResize) return "ew-resize";
-    return restCursor;
+    return canMove ? "grab" : "default";
   })();
 
   const showHoverCard =
@@ -194,7 +174,7 @@ export default function GanttBar({
         if (e.pointerType !== "mouse") return;
         storeApi.setState({ hoveredTaskId: currentTask.id });
         pointerXRef.current = e.clientX;
-        cancelHoverCard();
+        clearTimeout(hoverCardTimer.current);
         hoverCardTimer.current = setTimeout(
           () => setHovered(true),
           HOVER_CARD_DELAY_MS
@@ -203,7 +183,7 @@ export default function GanttBar({
       onPointerLeave={() => {
         storeApi.setState({ hoveredTaskId: null });
         setAtResizeEdge(false);
-        cancelHoverCard();
+        clearTimeout(hoverCardTimer.current);
         setHovered(false);
       }}
       style={barStyle}

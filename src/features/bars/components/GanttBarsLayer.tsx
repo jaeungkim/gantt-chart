@@ -3,11 +3,11 @@ import GanttBar from "features/bars/components/GanttBar";
 import { GanttDependencyChange } from "features/dependencies/types";
 import { GanttBarOptions, GanttGeometry, LinkAnchor } from "shared/types";
 import type { WorkingCalendar } from "core/calendar";
-import { GanttInteractionConfig, TaskTransformed } from "shared/task";
+import { drawnWidth, GanttInteractionConfig, TaskTransformed } from "shared/task";
 import { GanttRow } from "features/rows/utils/rows";
 import { useShallow } from "zustand/shallow";
 import { useGanttStore } from "shared/context";
-import { LINK_HANDLE_REACH, MIN_RESIZABLE_WIDTH } from "shared/constants";
+import { LINK_HANDLE_REACH } from "shared/constants";
 
 interface GanttBarsLayerProps {
   rows: GanttRow[];
@@ -21,12 +21,9 @@ interface GanttBarsLayerProps {
   geometry: GanttGeometry;
 }
 
-const drawnEnd = (task: TaskTransformed) =>
-  task.barLeft + Math.max(task.barWidth, MIN_RESIZABLE_WIDTH);
-
 function crowdedAnchors(lane: TaskTransformed[], i: number): LinkAnchor[] {
   const prev = lane[i - 1];
-  return prev && lane[i].barLeft - drawnEnd(prev) < LINK_HANDLE_REACH ? ["start"] : [];
+  return prev && lane[i].barLeft - prev.barLeft - drawnWidth(prev) < LINK_HANDLE_REACH ? ["start"] : [];
 }
 
 export default function GanttBarsLayer({

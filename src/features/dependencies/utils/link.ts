@@ -1,5 +1,5 @@
-import { LINK_ANCHOR_ZONE, MIN_RESIZABLE_WIDTH } from "shared/constants";
-import { DependencyType, Task, TaskTransformed } from "shared/task";
+import { LINK_ANCHOR_ZONE } from "shared/constants";
+import { DependencyType, drawnWidth, Task, TaskTransformed } from "shared/task";
 import { GanttGeometry, LinkAnchor, LinkRejection } from "shared/types";
 
 export const LINK_TYPE_TITLE: Record<DependencyType, string> = {
@@ -32,9 +32,6 @@ export function resolveLinkTarget(
 
   let task: TaskTransformed | null = null;
   let bestDistance = Infinity;
-
-  const drawnWidth = (candidate: TaskTransformed) =>
-    Math.max(candidate.barWidth, MIN_RESIZABLE_WIDTH);
 
   for (const candidate of rowTasks) {
     if (candidate.order - 1 !== rowIndex) continue;
