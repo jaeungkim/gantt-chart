@@ -241,6 +241,17 @@ describe("an uncommitted draft", () => {
     expect(closes()).toBe(0);
   });
 
+  it("survives an IME's Escape in an input outside the chart", async () => {
+    const { closes } = await openPanel();
+    const search = document.body.appendChild(document.createElement("input"));
+
+    await keydown("Escape", search, { isComposing: true });
+    expect(closes()).toBe(0);
+
+    await keydown("Escape", search);
+    expect(closes()).toBe(1);
+  });
+
   it("is not written to the task the panel switches to", async () => {
     const onTasksChange = vi.fn();
     const sameDates = [tasks[0], { ...tasks[0], id: "ship", name: "Ship", sequence: "3" }];

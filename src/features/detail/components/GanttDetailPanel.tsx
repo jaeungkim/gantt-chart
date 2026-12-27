@@ -69,10 +69,7 @@ function DetailInput({ value, commit, ...rest }: DetailInputProps) {
       onChange={(event) => setDraft(event.target.value)}
       onBlur={submit}
       onKeyDown={(event) => {
-        if (event.nativeEvent.isComposing || event.keyCode === 229) {
-          event.stopPropagation();
-          return;
-        }
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
         if (event.key === "Enter") {
           event.preventDefault();
           submit();
@@ -155,6 +152,7 @@ export default function GanttDetailPanel({
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === "Escape" && !event.defaultPrevented) closeRef.current();
     };
 
