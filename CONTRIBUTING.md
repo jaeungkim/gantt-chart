@@ -199,7 +199,7 @@ frontmatter. `pnpm docs:build` is what catches a page whose MDX no longer parses
 
 ## Branches, commits, PRs
 
-- Branch from `main`. The branch prefix auto-labels your PR, and the label picks its section in the release notes:
+- Branch from `main`. The branch prefix auto-labels your PR, and the label picks its section in the release notes. PRs from forks are labeled by the maintainer, because GitHub gives their workflows a read-only token:
   - `feat/<short-desc>` gets the `enhancement` label, under New features.
   - `fix/<short-desc>` gets the `bug` label, under Bug fixes.
   - `release/`, `chore/` and `ci/` prefixes get `skip-changelog`, which is hidden from the release notes.
