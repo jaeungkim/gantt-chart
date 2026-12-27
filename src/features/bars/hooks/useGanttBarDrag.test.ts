@@ -6,7 +6,7 @@ import type { Task } from "core/types";
 import type { GanttHandle } from "props";
 import { GANTT_SCALE_CONFIG } from "shared/constants";
 import { TOUCH_LONG_PRESS_MS } from "shared/utils/pointerGesture";
-import { click, keydown, pointer, render } from "shared/testing/dom";
+import { click, dispatch, keydown, pointer, render } from "shared/testing/dom";
 
 const STEP_PX = GANTT_SCALE_CONFIG.month.basePxPerDragStep;
 
@@ -94,6 +94,99 @@ describe("working-calendar right resize", () => {
     expect(await resizeEnd(audit, 2)).toBe("2026-09-08T00:00:00.000Z");
     expect(await resizeEnd(audit, 3)).toBe("2026-09-08T00:00:00.000Z");
   });
+});
+
+describe("dragging a bar back from the start of a working week", () => {
+  const monday = task("mon", "2026-09-07T00:00:00.000Z", "2026-09-09T00:00:00.000Z");
+
+  it.each(["day", "week"] as const)("holds the bar on the %s scale instead of pushing it later", async (defaultScale) => {
+    const gantt = await mountGantt([monday], { workingCalendar: true, defaultScale });
+    const el = gantt.bar("mon");
+    const { middle } = edges(el);
+    const restingTransform = el.style.transform;
+    const step = GANTT_SCALE_CONFIG[defaultScale].basePxPerDragStep;
+
+    await pointer("pointerdown", el, middle, 0);
+    await pointer("pointermove", document, middle - step, 0);
+    expect(gantt.bar("mon").style.transform).toBe(restingTransform);
+
+    await pointer("pointerup", document, middle - step, 0);
+    expect(gantt.onTasksChange).not.toHaveBeenCalled();
+  });
+
+  it.each(["bar", "left"])("holds a Sunday start instead of pushing it to Monday, dragging the %s", async (part) => {
+    const sunday = task("sun", "2026-09-06T00:00:00.000Z", "2026-09-10T00:00:00.000Z");
+    const gantt = await mountGantt([sunday], { workingCalendar: true });
+    const el = gantt.bar("sun");
+    await drag(el, part === "bar" ? edges(el).middle : edges(el).leftEdge, -1);
+
+    expect(gantt.onTasksChange).not.toHaveBeenCalled();
+  });
+
+  it("holds an end on Monday at midnight instead of pushing it to Tuesday", async () => {
+    const weekend = task("end", "2026-09-02T00:00:00.000Z", "2026-09-07T00:00:00.000Z");
+    const gantt = await mountGantt([weekend], { workingCalendar: true });
+    const el = gantt.bar("end");
+    await drag(el, edges(el).rightEdge, -1);
+
+    expect(gantt.onTasksChange).not.toHaveBeenCalled();
+  });
+
+  it("still reaches Friday", async () => {
+    const gantt = await mountGantt([monday], { workingCalendar: true });
+    const el = gantt.bar("mon");
+    await drag(el, edges(el).middle, -3);
+
+    expect(gantt.committed("mon").startDate).toBe("2026-09-04T00:00:00.000Z");
+  });
+});
+
+describe("scrolling the timeline during a drag", () => {
+  it("leaves the bar alone while the pointer has only pressed it", async () => {
+    const gantt = await mountGantt([task("plan", "2025-01-06", "2025-01-16")]);
+    const scrollEl = gantt.host.querySelector(".gantt-scroll-container")!;
+    const el = gantt.bar("plan");
+    const { middle } = edges(el);
+
+    await pointer("pointerdown", el, middle, 0);
+    scrollEl.scrollLeft += 10 * STEP_PX;
+    await dispatch(scrollEl, new Event("scroll"));
+    await pointer("pointerup", document, middle, 0);
+    await click(el);
+
+    expect(gantt.onTasksChange).not.toHaveBeenCalled();
+    expect(gantt.onTaskClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the bar under the pointer and drops it where it is", async () => {
+    const gantt = await mountGantt([task("plan", "2025-01-06", "2025-01-16")]);
+    const scrollEl = gantt.host.querySelector(".gantt-scroll-container")!;
+    const el = gantt.bar("plan");
+    const { middle } = edges(el);
+
+    await pointer("pointerdown", el, middle, 0);
+    await pointer("pointermove", document, middle + STEP_PX, 0);
+    scrollEl.scrollLeft += 10 * STEP_PX;
+    await dispatch(scrollEl, new Event("scroll"));
+    await pointer("pointerup", document, middle + STEP_PX, 0);
+
+    expect(gantt.committed("plan").startDate).toBe("2025-01-17T00:00:00.000Z");
+  });
+});
+
+it("keeps the bar under the pointer when the timeline grows on the left during a drag", async () => {
+  const plan = task("plan", "2025-01-06", "2025-01-16");
+  const gantt = await mountGantt([plan]);
+  const el = gantt.bar("plan");
+  const { middle } = edges(el);
+
+  await pointer("pointerdown", el, middle, 0);
+  await pointer("pointermove", document, middle + STEP_PX, 0);
+  await gantt.rerender([plan, task("earlier", "2024-06-01", "2024-06-05")]);
+  await pointer("pointermove", document, middle + 2 * STEP_PX, 0);
+  await pointer("pointerup", document, middle + 2 * STEP_PX, 0);
+
+  expect(gantt.committed("plan").startDate).toBe("2025-01-08T00:00:00.000Z");
 });
 
 describe("the click after a drag", () => {
