@@ -144,6 +144,13 @@ describe("drawing a task in the blank row", () => {
     expect(chart.ghost()).toBeNull();
   });
 
+  it("keeps the pointer, so a bar under the stroke opens no hover card", async () => {
+    const chart = await mountChart();
+    const capture = vi.spyOn(chart.content, "setPointerCapture").mockReturnValue();
+    await chart.press(10);
+    expect(capture).toHaveBeenCalledOnce();
+  });
+
   it("does not create a task from a drag under 4px", async () => {
     const chart = await mountChart();
     await chart.press(10);

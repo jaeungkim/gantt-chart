@@ -101,6 +101,10 @@ export function useGanttDrawCreate({
     const originX = startClientX - startRect.left;
     const topPx = drawSlotTopPx(startClientY - startRect.top, rowCount, geometry);
     if (topPx === null) return;
+    // Keeps a bar under the stroke from opening its hover card.
+    try {
+      content.setPointerCapture(pointerId);
+    } catch {}
     const releaseTouchScroll =
       pointerType === "mouse" ? null : suppressTouchScroll();
 

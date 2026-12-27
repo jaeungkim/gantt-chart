@@ -174,6 +174,31 @@ describe("scrolling the timeline during a drag", () => {
   });
 });
 
+it("scrolls toward an edge only when the pull goes there", async () => {
+  const gantt = await mountGantt([task("plan", "2025-01-06", "2025-01-16")]);
+  const scrollEl = gantt.host.querySelector(".gantt-scroll-container")!;
+  const el = gantt.bar("plan");
+  const { middle } = edges(el);
+  scrollEl.scrollLeft = 200;
+  scrollEl.getBoundingClientRect = () => new DOMRect(middle - 20, 0, 600, 400);
+  let runFrame: FrameRequestCallback = () => {};
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    runFrame = callback;
+    return 1;
+  });
+  vi.stubGlobal("cancelAnimationFrame", () => (runFrame = () => {}));
+  const scrolledAfterPull = async (px: number) => {
+    await pointer("pointermove", document, middle + px, 0);
+    await act(async () => runFrame(0));
+    return scrollEl.scrollLeft - 200;
+  };
+
+  await pointer("pointerdown", el, middle, 0);
+  expect(await scrolledAfterPull(STEP_PX)).toBe(0);
+  expect(await scrolledAfterPull(0)).toBe(0);
+  expect(await scrolledAfterPull(-STEP_PX)).toBeLessThan(0);
+});
+
 it("keeps the bar under the pointer when the timeline grows on the left during a drag", async () => {
   const plan = task("plan", "2025-01-06", "2025-01-16");
   const gantt = await mountGantt([plan]);
