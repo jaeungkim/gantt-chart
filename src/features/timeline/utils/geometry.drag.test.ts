@@ -5,6 +5,7 @@ import {
   clampDragDates,
   clampMoveDelta,
   computeTimelineData,
+  MAX_TIMELINE_CELLS,
   pxBetweenDates,
 } from './geometry';
 
@@ -194,6 +195,16 @@ describe('computeTimelineData - fixed visible range (#42)', () => {
 
     const endPinned = cells({ end: '2025-01-31' });
     expect(iso(endPinned[endPinned.length - 1].startDate)).toBe('2025-01-30T00:00:00.000Z');
+  });
+
+  it('stops an open-ended date from building a timeline too long to draw', () => {
+    const openEnded = task({ endDate: '9999-12-31' });
+    expect(computeTimelineData([openEnded], 'week').bottomCells).toHaveLength(MAX_TIMELINE_CELLS);
+  });
+
+  it('still reaches the end of a plan that starts at the 1970 epoch, at the day scale', () => {
+    const { bottomCells } = computeTimelineData([task({ startDate: '1970-01-01', endDate: '2030-01-01' })], 'day');
+    expect(iso(bottomCells[bottomCells.length - 1].startDate) > '2030-01-01').toBe(true);
   });
 
   it('draws a fully pinned window even with no tasks at all', () => {

@@ -59,7 +59,7 @@ export function useGanttScrollApi({
           ? px
           : px - (el.clientWidth - viewportInsetPx) / 2;
 
-      el.scrollTo({
+      el.scrollTo?.({
         left: Math.max(0, target),
         behavior: scrollBehavior(options),
       });
@@ -81,7 +81,7 @@ export function useGanttScrollApi({
         rowTop < el.scrollTop ||
         rowTop + rowHeight > el.scrollTop + visibleHeight;
 
-      el.scrollTo({
+      el.scrollTo?.({
         top: outOfView
           ? Math.max(0, rowTop - visibleHeight / 2 + rowHeight / 2)
           : el.scrollTop,

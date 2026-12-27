@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGanttStoreApi } from "shared/context";
+import { useLatestRef } from "shared/hooks/useLatestRef";
 import { TaskTransformed } from "shared/task";
 
 const holds = (list: { id: string }[], id: string) =>
@@ -35,20 +36,25 @@ export function useGanttDetail({
     [tasks, openId]
   );
 
+  const openIdRef = useLatestRef(task?.id ?? null);
+
   if (!controlled && uncontrolled !== null && task === null) setUncontrolled(null);
 
   const commit = useCallback(
     (nextId: string | null) => {
       pendingRef.current = null;
       if (!enabled) return;
-      if (nextId === (task?.id ?? null)) return;
+      if (nextId === openIdRef.current) return;
 
-      if (!controlled) setUncontrolled(nextId);
+      if (!controlled) {
+        openIdRef.current = nextId;
+        setUncontrolled(nextId);
+      }
       onDetailChange?.(
         nextId ? (tasks.find((entry) => entry.id === nextId) ?? null) : null
       );
     },
-    [enabled, task, controlled, onDetailChange, tasks]
+    [enabled, openIdRef, controlled, onDetailChange, tasks]
   );
 
   const open = useCallback(

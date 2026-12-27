@@ -116,4 +116,6 @@ To create new tasks, your app supplies their ids, names, and order after receivi
 
 Check required fields, unique ids, valid date ranges, and parent links. In particular, a missing `sequence` can prevent rendering. Invalid dates and duplicate ids may produce incorrect bars or relationships without reporting an error.
 
+Replace placeholder dates such as `0001-01-01`, `1900-01-01`, and `9999-12-31` before you pass them in, or pin `visibleStart` and `visibleEnd`. They make the chart slow, and the timeline stops after 120,000 ticks, about 82 years at the day scale. Tasks past that point are not in view, so one early placeholder can push the real tasks out of the timeline.
+
 Pass `Task[]` as input. `TaskTransformed` contains additional render data and is an output type for callbacks and renderers. See [Task types](ref/task).

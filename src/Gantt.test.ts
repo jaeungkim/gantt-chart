@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import Gantt from "./Gantt";
 import type { GanttHandle, GanttProps } from "./props";
+import type { GanttScaleKey } from "shared/types";
 import type { Task } from "core/types";
 import { HEADER_HEIGHT } from "shared/constants";
 import { click, keydown, pointer, render } from "shared/testing/dom";
@@ -138,6 +139,140 @@ describe("the ref handle", () => {
     await act(async () => kept.closeDetail());
 
     expect(onDetailChange.mock.calls.map(([task]) => task?.id ?? null)).toEqual(["a", null]);
+  });
+});
+
+describe("ref calls chained in one handler", () => {
+  async function mount(props: GanttProps) {
+    const ref = createRef<GanttHandle>();
+    await render(createElement(Gantt, { tasks: TWO_TASKS, ...props, ref }));
+    return (run: (api: GanttHandle) => void) => act(async () => run(ref.current!));
+  }
+
+  it("end on the last scale", async () => {
+    const onScaleChange = vi.fn();
+    const call = await mount({ defaultScale: "month", onScaleChange });
+
+    await call((api) => {
+      api.setScale("week");
+      api.setScale("month");
+    });
+
+    expect(onScaleChange).not.toHaveBeenCalled();
+  });
+
+  it("leave the scroll alone on the next edit", async () => {
+    const ref = createRef<GanttHandle>();
+    const chart = (tasks: Task[]) => createElement(Gantt, { tasks, defaultScale: "month", ref });
+    const { rerender } = await render(chart(TWO_TASKS));
+    await act(async () => {
+      ref.current!.setScale("week");
+      ref.current!.setScale("month");
+    });
+    const scroller = ref.current!.getScrollElement()!;
+    scroller.scrollLeft = 700;
+
+    await rerender(chart([{ ...TWO_TASKS[0], name: "Renamed" }, TWO_TASKS[1]]));
+
+    expect(scroller.scrollLeft).toBe(700);
+  });
+
+  it("keep the date in view when the app sets the scale again from onScaleChange", async () => {
+    const zoomIn = async (echo: boolean) => {
+      const ref = createRef<GanttHandle>();
+      const onScaleChange = (scale: GanttScaleKey) => echo && ref.current!.setScale(scale);
+      const tasks = [{ ...TWO_TASKS[0], endDate: "2025-06-01" }];
+      await render(createElement(Gantt, { tasks, defaultScale: "month", ref, onScaleChange }));
+      const scroller = ref.current!.getScrollElement()!;
+      scroller.scrollLeft = 1000;
+      await act(async () => ref.current!.setScale("week"));
+      return scroller.scrollLeft;
+    };
+    const plain = await zoomIn(false);
+    expect(plain).toBeGreaterThan(1000);
+    expect(await zoomIn(true)).toBe(plain);
+  });
+
+  it("leave a panel closed that was opened and closed", async () => {
+    const onDetailChange = vi.fn();
+    const call = await mount({ showDetail: true, onDetailChange });
+
+    await call((api) => {
+      api.openDetail("a");
+      api.closeDetail();
+    });
+
+    expect(onDetailChange.mock.calls.map(([task]) => task?.id ?? null)).toEqual(["a", null]);
+    expect(document.querySelector(".gantt-detail-open")).toBeNull();
+  });
+});
+
+describe("infiniteScroll", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("drops the range it added once the scale changes", async () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+    const onRangeChange = vi.fn();
+    const ref = createRef<GanttHandle>();
+    await render(
+      createElement(Gantt, { tasks: TWO_TASKS, infiniteScroll: true, defaultScale: "month", onRangeChange, ref })
+    );
+    const original = onRangeChange.mock.calls[0][0];
+    expect(onRangeChange.mock.lastCall![0]).not.toEqual(original);
+
+    width.mockReturnValue(0);
+    await act(async () => ref.current!.setScale("week"));
+    await act(async () => ref.current!.setScale("month"));
+
+    expect(onRangeChange.mock.lastCall![0]).toEqual(original);
+  });
+
+  it("survives an open-ended date that already fills the longest timeline", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+    const tasks = [{ ...TWO_TASKS[0], endDate: "9999-12-31" }];
+    const { host } = await render(createElement(Gantt, { tasks, infiniteScroll: true, defaultScale: "week" }));
+    const scroller = host.querySelector(".gantt-scroll-container")!;
+    scroller.scrollLeft = 1e9;
+    await act(async () => scroller.dispatchEvent(new Event("scroll")));
+
+    expect(host.querySelector(".gantt-container")).not.toBeNull();
+  });
+});
+
+describe("a DOM without ResizeObserver and Element.scrollTo, such as jsdom", () => {
+  const { scrollTo } = Element.prototype;
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Element.prototype.scrollTo = scrollTo;
+  });
+
+  it("still renders the chart and takes scroll calls", async () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    Reflect.deleteProperty(Element.prototype, "scrollTo");
+    const ref = createRef<GanttHandle>();
+    const { host } = await render(createElement(Gantt, { tasks: TWO_TASKS, ref }));
+
+    expect(host.querySelectorAll(".gantt-task-bar")).toHaveLength(2);
+    expect(() => ref.current!.scrollToTask("b")).not.toThrow();
+    expect(() => ref.current!.scrollToDate("2025-01-10")).not.toThrow();
+  });
+});
+
+describe("a host page that switches color-scheme with its own attribute", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-bs-theme");
+    document.head.innerHTML = "";
+  });
+
+  it("repaints the chart", async () => {
+    document.head.innerHTML = "<style>html[data-bs-theme=dark] { color-scheme: dark }</style>";
+    const { host } = await render(createElement(Gantt, { tasks: TWO_TASKS }));
+    const theme = () => host.querySelector<HTMLElement>(".gantt-container")!.dataset.theme;
+    expect(theme()).toBe("light");
+
+    await act(async () => document.documentElement.setAttribute("data-bs-theme", "dark"));
+
+    expect(theme()).toBe("dark");
   });
 });
 

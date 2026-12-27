@@ -1,6 +1,7 @@
 import { RefObject, useEffect, useState } from "react";
 import { useLatestRef } from "shared/hooks/useLatestRef";
 import { GanttBottomRowCell, GanttRangeExtension, GanttScaleKey } from "shared/types";
+import { MAX_TIMELINE_CELLS } from "features/timeline/utils/geometry";
 import { extendRangeForScroll, NO_RANGE_EXTENSION } from "features/timeline/utils/viewport";
 
 interface UseGanttRangeExtensionParams {
@@ -29,8 +30,10 @@ export function useGanttRangeExtension({
     value: GanttRangeExtension;
   }>({ scale: selectedScale, value: NO_RANGE_EXTENSION });
 
-  const active =
-    extension.scale === selectedScale ? extension.value : NO_RANGE_EXTENSION;
+  if (extension.scale !== selectedScale) {
+    setExtension({ scale: selectedScale, value: NO_RANGE_EXTENSION });
+  }
+  const active = extension.value;
 
   const latestRef = useLatestRef({ selectedScale, bottomRowCells, totalWidth, viewportInsetPx, active });
 
@@ -43,7 +46,7 @@ export function useGanttRangeExtension({
     const checkEdges = () => {
       const latest = latestRef.current;
       const tickCount = latest.bottomRowCells.length;
-      if (!tickCount || latest.totalWidth <= 0) return;
+      if (!tickCount || tickCount >= MAX_TIMELINE_CELLS || latest.totalWidth <= 0) return;
 
       const next = extendRangeForScroll({
         current: latest.active,
