@@ -214,6 +214,39 @@ it("keeps the bar under the pointer when the timeline grows on the left during a
   expect(gantt.committed("plan").startDate).toBe("2025-01-08T00:00:00.000Z");
 });
 
+it("keeps the resize cursor while an edge is held, and grabs only for a move", async () => {
+  const gantt = await mountGantt([task("plan", "2025-01-06", "2025-01-16")]);
+  const el = gantt.bar("plan");
+  const { leftEdge, middle, rightEdge } = edges(el);
+  const cursorWhileHeldAt = async (x: number) => {
+    await pointer("pointerdown", el, x, 0);
+    const { cursor } = el.style;
+    await pointer("pointerup", document, x, 0);
+    return cursor;
+  };
+
+  expect(await cursorWhileHeldAt(leftEdge)).toBe("ew-resize");
+  expect(await cursorWhileHeldAt(middle)).toBe("grabbing");
+  expect(await cursorWhileHeldAt(rightEdge)).toBe("ew-resize");
+});
+
+it("writes the whole name during a move, and ends it at the next bar again after Escape", async () => {
+  const lane = [task("plan", "2025-01-06", "2025-01-08"), task("next", "2025-01-12", "2025-01-16")];
+  const gantt = await mountGantt(lane.map((t) => ({ ...t, lane: "crew" })));
+  const el = gantt.bar("plan");
+  const labelRoom = () => el.style.getPropertyValue("--gantt-label-room");
+  const toNextBar = labelRoom();
+  expect(toNextBar).toMatch(/px$/);
+
+  const { middle } = edges(el);
+  await pointer("pointerdown", el, middle, 0);
+  await pointer("pointermove", document, middle + STEP_PX, 0);
+  expect(labelRoom()).toBe("");
+
+  await keydown("Escape");
+  expect(labelRoom()).toBe(toNextBar);
+});
+
 describe("the click after a drag", () => {
   const plan = task("plan", "2025-01-06", "2025-01-16");
 

@@ -1,13 +1,12 @@
 import type { VirtualItem } from "shared/virtual/window";
 import GanttBar from "features/bars/components/GanttBar";
 import { GanttDependencyChange } from "features/dependencies/types";
-import { GanttBarOptions, GanttGeometry, LinkAnchor } from "shared/types";
+import { GanttBarOptions, GanttGeometry } from "shared/types";
 import type { WorkingCalendar } from "core/calendar";
 import { drawnWidth, GanttInteractionConfig, TaskTransformed } from "shared/task";
 import { GanttRow } from "features/rows/utils/rows";
 import { useShallow } from "zustand/shallow";
 import { useGanttStore } from "shared/context";
-import { LINK_HANDLE_REACH } from "shared/constants";
 
 interface GanttBarsLayerProps {
   rows: GanttRow[];
@@ -21,10 +20,8 @@ interface GanttBarsLayerProps {
   geometry: GanttGeometry;
 }
 
-function crowdedAnchors(lane: TaskTransformed[], i: number): LinkAnchor[] {
-  const prev = lane[i - 1];
-  return prev && lane[i].barLeft - prev.barLeft - drawnWidth(prev) < LINK_HANDLE_REACH ? ["start"] : [];
-}
+const gapBetween = (left?: TaskTransformed, right?: TaskTransformed) =>
+  left && right ? right.barLeft - left.barLeft - drawnWidth(left) : Infinity;
 
 export default function GanttBarsLayer({
   rows,
@@ -46,7 +43,8 @@ export default function GanttBarsLayer({
     task: TaskTransformed,
     start: number,
     size: number,
-    crowded: LinkAnchor[] = []
+    gapBefore = Infinity,
+    gapAfter = Infinity
   ) => (
     <div
       key={task.id}
@@ -64,7 +62,8 @@ export default function GanttBarsLayer({
         autoScrollOnDrag={autoScrollOnDrag}
         onDependencyCreate={onDependencyCreate}
         geometry={geometry}
-        crowded={crowded}
+        gapBefore={gapBefore}
+        gapAfter={gapAfter}
       />
     </div>
   );
@@ -76,7 +75,13 @@ export default function GanttBarsLayer({
     return row.tasks.map((task, i) =>
       task.barWidth > 0 &&
       (draggedIds.includes(task.id) || isBarVisible(task.barLeft, task.barWidth))
-        ? barWrap(task, virtualRow.start, virtualRow.size, crowdedAnchors(row.tasks, i))
+        ? barWrap(
+            task,
+            virtualRow.start,
+            virtualRow.size,
+            gapBetween(row.tasks[i - 1], task),
+            gapBetween(task, row.tasks[i + 1])
+          )
         : null
     );
   });

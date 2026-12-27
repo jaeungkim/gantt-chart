@@ -210,6 +210,12 @@ describe("lane neighbours keep their own edges", () => {
     [...within.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
       .filter(([, selectors]) => selectors.split(",").map((s) => s.trim()).includes(selector))
       .map(([, , body]) => body);
+  const media = (query: string) =>
+    css
+      .split(`@media (${query}) {`)
+      .slice(1)
+      .map((block) => block.slice(0, block.indexOf("\n}\n")))
+      .join("\n");
   const handles = (html: string, id: string) =>
     [
       ...html
@@ -225,9 +231,19 @@ describe("lane neighbours keep their own edges", () => {
       tasks: [task("a", 1, 666, 54), task("b", 1, 720), task("c", 1, 900)],
     };
     const html = renderLayer([lane], rowWindow(0, 0), () => true);
-    expect(handles(html, "a")).toEqual(["start", "end"]);
+    expect(handles(html, "a")).toEqual(["start", "end crowded"]);
     expect(handles(html, "b")).toEqual(["start crowded", "end"]);
     expect(handles(html, "c")).toEqual(["start", "end"]);
+  });
+
+  it("ends a name written beside a bar where the next bar starts", () => {
+    const lane = { id: "a+b", depth: 0, tasks: [task("a", 1, 600, 30), task("b", 1, 690)] };
+    const html = renderLayer([lane], rowWindow(0, 0), () => true);
+    expect(html.split('data-task-id="b"')[0]).toContain("--gantt-label-room:60px");
+    expect(html.split('data-task-id="b"')[1]).not.toContain("--gantt-label-room");
+    expect(rules(".gantt-task-name.outside").join()).toContain(
+      "max-width: min(160px, var(--gantt-label-room, 160px))"
+    );
   });
 
   it("lifts the bar under the mouse above its lane neighbour, so its finish dot stays reachable", () => {
@@ -247,17 +263,30 @@ describe("lane neighbours keep their own edges", () => {
     ).toBe(true);
   });
 
-  it("arms a crowded handle only under the pointer, never by selection or on touch", () => {
+  it("leaves out a name that has room for a letter at most", () => {
+    const lane = { id: "a+b", depth: 0, tasks: [task("a", 1, 600, 30), task("b", 1, 642)] };
+    expect(renderLayer([lane], rowWindow(0, 0), () => true)).toContain("--gantt-label-room:0px");
+  });
+
+  it("draws a selected bar over its lane neighbours only while its crowded dots are off, so they take no taps", () => {
+    const dotsOff = ".gantt-task-bar.selected:not(:hover)";
+    const withMouse = media("hover: hover");
+    expect(rules(`.gantt-bar-wrap:has(> ${dotsOff})`, withMouse).join()).toContain("z-index: 1");
+    expect(rules(`${dotsOff} .gantt-link-handle.crowded`, withMouse).join()).toContain("pointer-events: none");
+    expect(css.match(/gantt-bar-wrap:has\([^)]*\.selected/g)).toHaveLength(1);
+  });
+
+  it("hides a crowded handle of a selected bar until the mouse is on it, and a start handle on touch", () => {
     const disarmed = (body: string) =>
       /opacity:\s*0;/.test(body) && /pointer-events:\s*none;/.test(body);
     expect(
-      rules(".gantt-task-bar.selected:not(:hover) .gantt-link-handle.crowded").some(disarmed)
+      rules(
+        ".gantt-task-bar.selected:not(:hover) .gantt-link-handle.crowded",
+        media("hover: hover")
+      ).some(disarmed)
     ).toBe(true);
-    const touch = css.slice(css.lastIndexOf("@media (hover: none) {"));
     expect(
-      rules(".gantt-task-bar .gantt-link-handle.crowded", touch.slice(0, touch.indexOf("\n}\n"))).some(
-        disarmed
-      )
+      rules(".gantt-task-bar .gantt-link-handle.start.crowded", media("hover: none")).some(disarmed)
     ).toBe(true);
   });
 });
