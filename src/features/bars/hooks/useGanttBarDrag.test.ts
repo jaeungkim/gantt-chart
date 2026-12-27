@@ -20,7 +20,7 @@ const task = (id: string, startDate: string, endDate: string): Task => ({
 });
 
 const barLeftOf = (el: HTMLElement) =>
-  Number(/translateX\((-?[\d.]+)px\)/.exec(el.style.transform)![1]);
+  parseFloat(el.style.left);
 
 const laidOut = (el: HTMLElement) => {
   el.getBoundingClientRect = () => new DOMRect(barLeftOf(el), 0, parseFloat(el.style.width), 0);

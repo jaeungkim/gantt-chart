@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Gantt from "Gantt";
 import type { Task } from "core/types";
+import { OPENING_LEAD_PX } from "shared/constants";
 import { click, dispatch, keydown, render } from "shared/testing/dom";
 
 type GanttProps = ComponentProps<typeof Gantt>;
@@ -307,6 +308,25 @@ it("scrolls the open task's row out from under a panel docked below the chart", 
   aside.parentElement!.style.flexDirection = "column";
   await finishOpening();
   expect(scroller.scrollTop).toBe(21);
+});
+
+it("scrolls the open task's bar out from under a panel docked beside the chart", async () => {
+  const { host } = await openPanel();
+  const scroller = host.querySelector(".gantt-scroll-container")!;
+  const aside = panel(host) as HTMLElement;
+  const barLeft = parseFloat(host.querySelector<HTMLElement>('.gantt-task-bar[data-task-id="build"]')!.style.left);
+  Object.defineProperty(aside, "offsetWidth", { value: 320 });
+  Object.defineProperty(scroller, "clientWidth", { value: barLeft - 100 });
+  Object.defineProperty(scroller, "clientHeight", { value: 400 });
+  scroller.scrollLeft = 0;
+  const finishOpening = () => dispatch(aside, new Event("transitionend", { bubbles: true }));
+
+  scroller.scrollTop = 200;
+  await finishOpening();
+  expect(scroller.scrollLeft).toBe(0);
+  scroller.scrollTop = 0;
+  await finishOpening();
+  expect(scroller.scrollLeft).toBe(barLeft - OPENING_LEAD_PX);
 });
 
 describe("from the keyboard", () => {

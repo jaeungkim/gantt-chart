@@ -5,6 +5,7 @@ export type {
   TaskDependency,
 } from 'core/types';
 
+import dayjs from 'core/dates';
 import type { Task, TaskDependency } from 'core/types';
 
 /** The chart-wide interaction props as one type (there is no `interaction` prop); a task's own field of the same name wins. See https://gantt.jaeungkim.com/docs/ref/interaction-config */
@@ -77,6 +78,9 @@ export function resolveTaskInteraction(
     maxDate: task.maxDate ?? config.maxDate,
   };
 }
+
+export const isMilestone = (task: TaskTransformed): boolean =>
+  !task.isSummary && task.barWidth <= 1 && dayjs(task.startDate).isSame(dayjs(task.endDate));
 
 export function canCreateTasks(
   config: GanttInteractionConfig = {}

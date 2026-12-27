@@ -83,6 +83,14 @@ describe('resolveFieldPatch', () => {
       .toEqual({ ...day, endDate: '2025-06-12T12:00:00.000Z' });
   });
 
+  it('moves both dates of a milestone, whichever one is edited', () => {
+    const milestone = task({ startDate: '2026-03-16', endDate: '2026-03-16' });
+    for (const field of ['startDate', 'endDate'] as const) {
+      const patch = resolveFieldPatch(milestone, field, '2026-03-18');
+      expect(patch).toEqual({ startDate: '2026-03-18T00:00:00.000Z', endDate: '2026-03-18T00:00:00.000Z' });
+    }
+  });
+
   it('reverts a start moved onto or past the end', () => {
     expect(resolveFieldPatch(task(), 'startDate', '2025-06-20')).toBeNull();
     expect(resolveFieldPatch(task(), 'endDate', '2025-06-01')).toBeNull();

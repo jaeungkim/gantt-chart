@@ -18,7 +18,7 @@
   height: 28px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  border-left: 1px solid var(--gantt-border);
   background: var(--gantt-muted);
 }
 
@@ -113,10 +113,19 @@
   background: var(--gantt-muted);
 }
 
+.gantt-tick-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--gantt-border-subtle);
+  pointer-events: none;
+}
+
 .gantt-bottom-cell {
   display: flex;
   align-items: center;
-  justify-content: center;
+  padding-left: 6px;
+  border-left: 1px solid var(--gantt-border);
   font-size: 11px;
   font-weight: 500;
   color: var(--gantt-muted-foreground);

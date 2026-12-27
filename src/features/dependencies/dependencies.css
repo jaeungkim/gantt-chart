@@ -148,6 +148,10 @@
     pointer-events: auto;
   }
 
+  .gantt-task-bar:has(> .gantt-link-handle) .gantt-task-name.outside {
+    transform: translateX(16px);
+  }
+
   .gantt-task-bar .gantt-link-handle.crowded {
     opacity: 0;
     pointer-events: none;

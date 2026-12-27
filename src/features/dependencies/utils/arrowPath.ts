@@ -1,6 +1,6 @@
 import { MIN_RESIZABLE_WIDTH } from "shared/constants";
 import type { GanttLinkDraft } from "shared/store";
-import { RenderedDependency, TaskTransformed } from "shared/task";
+import { isMilestone, RenderedDependency, TaskTransformed } from "shared/task";
 import { GanttDragOffset, GanttGeometry, LinkAnchor } from "shared/types";
 import { linkTypeFromAnchors } from "features/dependencies/utils/link";
 import type { GanttVirtualization } from "features/timeline/types";
@@ -41,11 +41,17 @@ export function anchorPoint(
   const height = task.isSummary
     ? geometry.summaryBarHeight
     : geometry.barHeight;
+  const y = rowCenter(task, geometry);
 
-  return {
-    x: anchor === "start" ? left : left + width,
-    y: rowCenter(task, geometry) + (toward * height) / 4,
-  };
+  if (isMilestone(task)) {
+    if (anchor === "start") return { x: left, y };
+    // Leaves the diamond's lower or upper face, clear of the name beside it. Same size as .gantt-milestone::before.
+    const half = Math.min(16, height * 0.7) * Math.SQRT1_2;
+    const drop = Math.min(height / 4, half);
+    return { x: left + 2 * half - Math.abs(toward) * drop, y: y + toward * drop };
+  }
+
+  return { x: anchor === "start" ? left : left + width, y: y + (toward * height) / 4 };
 }
 
 function route(

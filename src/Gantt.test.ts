@@ -6,7 +6,7 @@ import Gantt from "./Gantt";
 import type { GanttHandle, GanttProps } from "./props";
 import type { GanttScaleKey } from "shared/types";
 import type { Task } from "core/types";
-import { HEADER_HEIGHT } from "shared/constants";
+import { HEADER_HEIGHT, OPENING_LEAD_PX } from "shared/constants";
 import { click, dispatch, keydown, pointer, render } from "shared/testing/dom";
 
 const ROW_HEIGHT = 40;
@@ -280,13 +280,10 @@ describe("setScale on a timeline shorter than the viewport", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("keeps the scroll position when the old view had no date at its centre", async () => {
-    const scrolled = new WeakMap<Element, number>();
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1224);
-    vi.spyOn(Element.prototype, "scrollLeft", "get").mockImplementation(function (this: Element) {
-      return scrolled.get(this) ?? 0;
-    });
+    const { set } = Object.getOwnPropertyDescriptor(Element.prototype, "scrollLeft")!;
     vi.spyOn(Element.prototype, "scrollLeft", "set").mockImplementation(function (this: Element, px) {
-      scrolled.set(this, Math.max(0, px));
+      set!.call(this, Math.max(0, px));
     });
     const ref = createRef<GanttHandle>();
     await render(
@@ -362,7 +359,7 @@ describe("a link dropped after the host re-rendered", () => {
     layOut(".gantt-scroll-container", new DOMRect(0, 0, 1000, 600));
     layOut(".gantt-content", new DOMRect(0, HEADER_HEIGHT, 1000, 500));
     const target = host.querySelector<HTMLElement>('.gantt-task-bar[data-task-id="b"]')!;
-    const x = Number(/translateX\(([\d.]+)px\)/.exec(target.style.transform)![1]) + 5;
+    const x = parseFloat(target.style.left) + 5;
     const y = HEADER_HEIGHT + ROW_HEIGHT * 1.5;
 
     await pointer("pointerdown", host.querySelector('[data-task-id="a"] .gantt-link-handle.end')!, 10, 90);
@@ -403,5 +400,46 @@ describe("the task list", () => {
     expect(onTaskClick).not.toHaveBeenCalled();
     await click(host.querySelector(".gantt-grid-row")!);
     expect(onTaskClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("scrolls to a bar that is out of view when its row is clicked", async () => {
+    const far = { ...TWO_TASKS[1], startDate: "2025-11-03", endDate: "2025-11-09" };
+    const { host } = await render(
+      createElement(Gantt, { tasks: [TWO_TASKS[0], far], showTaskList: true, selectable: true })
+    );
+    const scroller = host.querySelector(".gantt-scroll-container")!;
+    Object.defineProperty(scroller, "clientWidth", { value: 800 });
+    const opening = scroller.scrollLeft;
+    const [near, away] = host.querySelectorAll(".gantt-grid-row");
+
+    await click(near);
+    expect(scroller.scrollLeft).toBe(opening);
+    await click(away);
+    const bar = host.querySelector<HTMLElement>('.gantt-task-bar[data-task-id="b"]')!;
+    expect(scroller.scrollLeft).toBe(parseFloat(bar.style.left) - OPENING_LEAD_PX);
+  });
+});
+
+describe("a milestone", () => {
+  it("is a leaf task that ends when it starts", async () => {
+    const at = { startDate: "2025-01-06", endDate: "2025-01-06" };
+    const { host } = await render(
+      createElement(Gantt, {
+        hierarchy: true,
+        tasks: [
+          { ...TWO_TASKS[0], ...at },
+          { ...TWO_TASKS[1], ...at, progress: 50, parentId: "a", sequence: "1.1" },
+          { ...TWO_TASKS[1], id: "c", sequence: "3" },
+        ],
+      })
+    );
+    const milestones = [...host.querySelectorAll<HTMLElement>(".gantt-milestone")];
+    expect(milestones.map((bar) => bar.dataset.taskId)).toEqual(["b"]);
+    expect(milestones[0].querySelector(".gantt-progress-fill")).toBeNull();
+
+    await pointer("pointerdown", milestones[0], 10, 10);
+    await pointer("pointermove", document, 90, 10);
+    const dragged = host.querySelector<HTMLElement>(".gantt-task-bar.dragging.gantt-milestone")!;
+    expect(dragged.classList.contains("no-resize")).toBe(true);
   });
 });

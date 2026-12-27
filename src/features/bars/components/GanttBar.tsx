@@ -18,6 +18,7 @@ import { GanttBarOptions, GanttGeometry, LinkAnchor } from "shared/types";
 import {
   GanttInteractionConfig,
   normalizeProgress,
+  isMilestone,
   resolveTaskColors,
   resolveTaskInteraction,
   TaskTransformed,
@@ -54,14 +55,13 @@ export default function GanttBar({
     tooltip,
   } = options;
 
-  const { onPointerDown, consumeDragClick } = useGanttBarDrag(
+  const { onPointerDown, consumeDragClick, canResize } = useGanttBarDrag(
     currentTask,
     { onTasksChange, autoScroll: autoScrollOnDrag },
     interaction,
     calendar
   );
-  const { canMove, canResize, canCreateLink } =
-    resolveTaskInteraction(currentTask, interaction);
+  const { canMove, canCreateLink } = resolveTaskInteraction(currentTask, interaction);
   const [atResizeEdge, setAtResizeEdge] = useState(false);
   const [hovered, setHovered] = useState(false);
   const pointerXRef = useRef(0);
@@ -130,7 +130,8 @@ export default function GanttBar({
   const finalWidth = Math.max(trueWidth, MIN_RESIZABLE_WIDTH);
   const labelOutside = finalWidth < MIN_LABEL_INSIDE_WIDTH;
 
-  const progress = normalizeProgress(currentTask.progress);
+  const milestone = isMilestone(currentTask);
+  const progress = milestone ? null : normalizeProgress(currentTask.progress);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     pointerXRef.current = e.clientX;
@@ -167,7 +168,7 @@ export default function GanttBar({
 
   const height = currentTask.isSummary ? geometry.summaryBarHeight : geometry.barHeight;
   const barStyle = {
-    transform: `translateX(${finalLeft}px)`,
+    left: finalLeft,
     width: finalWidth,
     height,
     cursor: barCursor,
@@ -182,7 +183,7 @@ export default function GanttBar({
         isHovered ? " hovered" : ""
       }${labelOutside ? " compact" : ""}${
         currentTask.isSummary ? " summary" : ""
-      }${canResize ? "" : " no-resize"}${linkRoleClass}${
+      }${milestone ? " gantt-milestone" : ""}${canResize ? "" : " no-resize"}${linkRoleClass}${
         isSelected ? " selected" : ""
       }${currentTask.className ? ` ${currentTask.className}` : ""}`}
       onPointerDown={onPointerDown}
