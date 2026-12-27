@@ -165,7 +165,7 @@ pnpm build
 
 CI runs the same four commands on every PR, then builds the docs site and runs an SSR import
 smoke test. `pnpm docs:build` runs the library build and the docs site build locally. The SSR
-smoke test runs only in CI.
+smoke test and a second test run on React 18 happen only in CI.
 
 New suites that need a DOM open with `// @vitest-environment happy-dom` and use the helpers in
 `src/shared/testing/dom`. None of them sees layout, paint or a real pointer, so for visual or drag

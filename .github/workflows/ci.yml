@@ -46,3 +46,14 @@ jobs:
           node --input-type=module -e "const m = await import('@jaeungkim/gantt-chart'); if (!m.ReactGanttChart) throw new Error('missing ReactGanttChart export'); console.log('SSR import OK (esm)');"
           node --input-type=commonjs -e "const m = require('@jaeungkim/gantt-chart'); if (!m.ReactGanttChart) throw new Error('missing ReactGanttChart export'); console.log('SSR import OK (cjs)');"
           node --input-type=module -e "const { createElement } = await import('react'); const { renderToString } = await import('react-dom/server'); const { ReactGanttChart } = await import('@jaeungkim/gantt-chart'); const html = renderToString(createElement(ReactGanttChart, { tasks: [{ id: '1', name: 'A', startDate: '2025-01-01', endDate: '2025-01-05', parentId: null, sequence: '1' }] })); if (!html.includes('gantt-container')) throw new Error('SSR render produced no chart markup'); console.log('SSR render OK');"
+
+  react-18:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: pnpm add --workspace-root --save-dev react@18 react-dom@18
+      - run: pnpm test src

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { createElement, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
@@ -17,8 +18,6 @@ import { GanttStoreContext, useGanttStore } from "shared/context";
 import { createGanttStore, type GanttStoreApi } from "shared/store";
 import type { Task, TaskTransformed } from "shared/task";
 import type { GanttBottomRowCell, GanttScaleKey } from "shared/types";
-
-(globalThis as { window?: unknown }).window ??= globalThis;
 
 const geometry = resolveGeometry();
 const ROW = geometry.rowHeight;
@@ -248,31 +247,12 @@ describe("a scroll call in the same tick as a scale change", () => {
   });
 
   function mount() {
-    const doc: Record<string, unknown> = {
-      nodeType: 9,
-      activeElement: null,
-      addEventListener() {},
-      removeEventListener() {},
-    };
-    doc.defaultView = {
-      document: doc,
-      HTMLIFrameElement: class {},
-      getSelection: () => null,
-    };
-    const container = {
-      nodeType: 1,
-      tagName: "DIV",
-      ownerDocument: doc,
-      addEventListener() {},
-      removeEventListener() {},
-    };
-
     const store = createGanttStore("month");
     store.getState().setRawTasks(tasks);
     const box = animatedBox();
     let api!: GanttScrollApi;
 
-    root = createRoot(container as unknown as Element);
+    root = createRoot(document.createElement("div"));
     flushSync(() =>
       root!.render(
         createElement(
