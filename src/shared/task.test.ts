@@ -116,32 +116,34 @@ describe('resolveTaskInteraction - flag precedence (#37)', () => {
 
 describe('resolveTaskColors', () => {
   it('emits nothing when there is no usable color, leaving the theme tokens to decide', () => {
-    expect(resolveTaskColors(undefined)).toEqual({});
-    expect(resolveTaskColors('')).toEqual({});
-    expect(resolveTaskColors('   ')).toEqual({});
+    expect(resolveTaskColors(undefined, true)).toEqual({});
+    expect(resolveTaskColors('', true)).toEqual({});
+    expect(resolveTaskColors('   ', true)).toEqual({});
   });
 
   it('derives a hover shade, a progress shade and a label color from one value', () => {
-    expect(resolveTaskColors('  #fde68a  ')).toEqual({
+    expect(resolveTaskColors('  #fde68a  ', false)).toEqual({
       '--gantt-bar-color': '#fde68a',
       '--gantt-bar-color-hover': 'color-mix(in srgb, #fde68a 86%, #000)',
-      '--gantt-progress-color': 'color-mix(in srgb, #fde68a 62%, #000)',
-      '--gantt-bar-text-color':
-        'oklch(from #fde68a clamp(0, (l / 0.5637 - 1) * -infinity, 1) 0 h)',
+      '--gantt-progress-color': expect.stringContaining('oklab(from #fde68a '),
+      '--gantt-bar-text-color': expect.stringContaining('oklab(from #fde68a '),
     });
+  });
+
+  it('keeps the exact color until progress needs a lighter part for the label', () => {
+    expect(resolveTaskColors('#3b82f6', false)['--gantt-bar-color']).toBe('#3b82f6');
+    expect(resolveTaskColors('#3b82f6', true)['--gantt-bar-color']).toContain('max(l, ');
   });
 
   it('cuts at the lightness where black and white tie on WCAG contrast', () => {
     expect(Math.cbrt(0.1791).toFixed(4)).toBe('0.5637');
-    expect(resolveTaskColors('#000')['--gantt-bar-text-color']).toContain('l / 0.5637');
+    expect(resolveTaskColors('#000', false)['--gantt-bar-text-color']).toContain('l - 0.5637');
   });
 
   it('passes a custom property through untouched', () => {
-    const vars = resolveTaskColors('var(--brand)');
+    const vars = resolveTaskColors('var(--brand)', false);
     expect(vars['--gantt-bar-color']).toBe('var(--brand)');
-    expect(vars['--gantt-bar-text-color']).toBe(
-      'oklch(from var(--brand) clamp(0, (l / 0.5637 - 1) * -infinity, 1) 0 h)'
-    );
+    expect(vars['--gantt-bar-text-color']).toContain('oklab(from var(--brand) ');
   });
 });
 

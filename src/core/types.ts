@@ -25,7 +25,7 @@ export interface Task {
   sequence: string;
   /** Progress 0-100 (%), clamped to that range; omitted means no progress display, except on a summary row, which rolls it up from its children. */
   progress?: number;
-  /** Bar color (any CSS color); the hover shade, progress fill and label color derive from it. Omitted, the `--gantt-*` tokens decide. */
+  /** Bar color (any CSS color); the hover shade, progress fill and label color derive from it, and with `progress` set, the unfinished part may be lighter than this color. Omitted, the `--gantt-*` tokens decide. */
   color?: string;
   /** Extra class name put on this task's bar and its task-list row. */
   className?: string;

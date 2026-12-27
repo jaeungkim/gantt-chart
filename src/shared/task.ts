@@ -91,15 +91,24 @@ interface TaskColorVars {
   '--gantt-bar-text-color'?: string;
 }
 
-export function resolveTaskColors(color: string | undefined): TaskColorVars {
+export function resolveTaskColors(
+  color: string | undefined,
+  hasProgress: boolean
+): TaskColorVars {
   const base = color?.trim();
   if (!base) return {};
 
+  // oklab, because Chrome drops the hue of near-gray colors in oklch and paints them pink.
+  const light = 'clamp(0, (l - 0.5637) * 1e6, 1)';
+  // A darker shade of a dark color needs less chroma too, or it leaves sRGB and paints as the bar color.
+  const chroma = `max(0.75, ${light})`;
+  const bar = hasProgress ? `oklab(from ${base} max(l, ${light} * (0.63 + 0.3 * l)) a b)` : base;
+
   return {
-    '--gantt-bar-color': base,
-    '--gantt-bar-color-hover': `color-mix(in srgb, ${base} 86%, #000)`,
-    '--gantt-progress-color': `color-mix(in srgb, ${base} 62%, #000)`,
-    '--gantt-bar-text-color': `oklch(from ${base} clamp(0, (l / 0.5637 - 1) * -infinity, 1) 0 h)`,
+    '--gantt-bar-color': bar,
+    '--gantt-bar-color-hover': `color-mix(in srgb, ${bar} 86%, #000)`,
+    '--gantt-progress-color': `oklab(from ${base} calc(l * 0.75 + ${light} * 0.45 * (1 - l)) calc(a * ${chroma}) calc(b * ${chroma}))`,
+    '--gantt-bar-text-color': `oklab(from ${base} calc(1 - ${light}) 0 0 / 1)`,
   };
 }
 
