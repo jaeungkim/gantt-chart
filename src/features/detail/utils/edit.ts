@@ -29,7 +29,9 @@ export function resolveDetailEditability(
 
 function mergeDatePart(iso: string, value: string): Dayjs | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const merged = dayjs(`${value}T${dayjs(iso).format("HH:mm:ss.SSS")}`);
+  const previous = dayjs(iso);
+  const time = previous.isValid() ? previous.format("HH:mm:ss.SSS") : "00:00";
+  const merged = dayjs(`${value}T${time}`);
   return merged.isValid() ? merged : null;
 }
 
@@ -61,9 +63,13 @@ export function resolveFieldPatch(
       const clamped = clampToBounds(edited, minDate, maxDate);
       const start = field === "startDate" ? clamped : dayjs(task.startDate);
       const end = field === "endDate" ? clamped : dayjs(task.endDate);
-      if (!end.isAfter(start)) return null;
+      const from = start.isValid() ? start : clampToBounds(end.subtract(1, "day"), minDate, maxDate);
+      const to = end.isValid() ? end : clampToBounds(start.add(1, "day"), minDate, maxDate);
+      if (!to.isAfter(from)) return null;
 
-      return { [field]: clamped.toISOString() };
+      return start.isValid() && end.isValid()
+        ? { [field]: clamped.toISOString() }
+        : { startDate: from.toISOString(), endDate: to.toISOString() };
     }
   }
 }

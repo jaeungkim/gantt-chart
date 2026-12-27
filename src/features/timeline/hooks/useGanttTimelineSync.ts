@@ -1,9 +1,16 @@
 import { RefObject, useCallback, useLayoutEffect, useRef } from "react";
+import dayjs from "core/dates";
 import { useLatestRef } from "shared/hooks/useLatestRef";
 import { useGanttStoreApi } from "shared/context";
 import { GanttBottomRowCell, GanttRangeExtension, GanttScaleKey, GanttVisibleRange } from "shared/types";
 import { Task } from "shared/task";
-import { calculateDateOffsetPx, computeTimelineData, originShiftPx } from "features/timeline/utils/geometry";
+import { OPENING_LEAD_PX } from "shared/constants";
+import {
+  calculateDateOffsetPx,
+  computeTimelineData,
+  findDateRangeFromTasks,
+  originShiftPx,
+} from "features/timeline/utils/geometry";
 import { GanttZoomAnchor } from "features/timeline/types";
 
 interface UseGanttTimelineSyncParams {
@@ -15,6 +22,10 @@ interface UseGanttTimelineSyncParams {
   scrollRef: RefObject<HTMLDivElement | null>;
   bottomRowCells: GanttBottomRowCell[];
   syncWindow: () => void;
+  initialScrollTo?: "today" | string;
+  viewportInsetPx: number;
+  /** Start of the task the user last drew or added, so the chart does not scroll away from it to its opening position. */
+  createdStartRef: RefObject<string | undefined>;
 }
 
 export function useGanttTimelineSync({
@@ -26,6 +37,9 @@ export function useGanttTimelineSync({
   scrollRef,
   bottomRowCells,
   syncWindow,
+  initialScrollTo,
+  viewportInsetPx,
+  createdStartRef,
 }: UseGanttTimelineSyncParams): (
   scale: GanttScaleKey,
   anchor: GanttZoomAnchor
@@ -33,6 +47,7 @@ export function useGanttTimelineSync({
   const scaleRef = useLatestRef(selectedScale);
   const cellsRef = useLatestRef(bottomRowCells);
   const syncWindowRef = useLatestRef(syncWindow);
+  const openingRef = useLatestRef({ initialScrollTo, viewportInsetPx });
 
   const storeApi = useGanttStoreApi();
 
@@ -40,6 +55,8 @@ export function useGanttTimelineSync({
   const prevScaleRef = useRef(selectedScale);
   const pendingScrollShiftRef = useRef(0);
   const pendingAnchorRef = useRef<GanttZoomAnchor | null>(null);
+  const openedRef = useRef<{ settled: boolean; hasTarget: boolean } | null>(null);
+  const hasTarget = Boolean(initialScrollTo);
 
   useLayoutEffect(() => {
     const { bottomCells, transformedTasks } = computeTimelineData(
@@ -58,11 +75,44 @@ export function useGanttTimelineSync({
     prevCellsRef.current = bottomCells;
     prevScaleRef.current = selectedScale;
 
+    // Without dated tasks or two pinned ends, the range is a stand-in around today.
+    const settled =
+      Boolean(visibleRange?.start && visibleRange.end) ||
+      transformedTasks.some((task) => task.barWidth > 0);
+    const opened = openedRef.current;
+    const opens = opened?.settled !== settled;
+    if (bottomCells.length && (opens || (hasTarget && !opened.hasTarget))) {
+      openedRef.current = { settled, hasTarget };
+      if (!settled) createdStartRef.current = undefined;
+      const createdStart = createdStartRef.current;
+      const showsCreated =
+        createdStart !== undefined &&
+        transformedTasks.some((task) => dayjs(task.startDate).isSame(dayjs(createdStart)));
+      if (!showsCreated) {
+        const { initialScrollTo, viewportInsetPx } = openingRef.current;
+        const target = dayjs(initialScrollTo === "today" ? undefined : initialScrollTo);
+        if (initialScrollTo && calculateDateOffsetPx(target, bottomCells, selectedScale) !== null) {
+          pendingAnchorRef.current = {
+            date: target,
+            viewportX: ((scrollRef.current?.clientWidth ?? 0) - viewportInsetPx) / 2,
+          };
+        } else if (opens) {
+          pendingAnchorRef.current = {
+            date: visibleRange?.start
+              ? bottomCells[0].startDate
+              : findDateRangeFromTasks(transformedTasks, Date.now()).minDate,
+            viewportX: OPENING_LEAD_PX,
+          };
+        }
+      }
+    }
+
     storeApi.setState({ bottomRowCells: bottomCells, transformedTasks });
     storeApi.getState().clearAllDragOffsets();
-  }, [rawTasks, selectedScale, visibleRange, hierarchy, extension, storeApi]);
+  }, [rawTasks, selectedScale, visibleRange, hierarchy, extension, hasTarget, scrollRef, openingRef, createdStartRef, storeApi]);
 
   useLayoutEffect(() => {
+    if (bottomRowCells !== prevCellsRef.current) return;
     const scrollEl = scrollRef.current;
     const anchor = pendingAnchorRef.current;
 

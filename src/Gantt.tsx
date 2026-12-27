@@ -24,6 +24,7 @@ import {
   defaultTaskDraft,
   useGanttDrawCreate,
 } from "features/bars/hooks/useGanttDrawCreate";
+import type { GanttTaskDraft } from "features/bars/types";
 import { useGanttRowModel } from "features/rows/hooks/useGanttRowModel";
 import { useGanttSelection } from "features/selection/hooks/useGanttSelection";
 import GanttDetailPanel from "features/detail/components/GanttDetailPanel";
@@ -32,7 +33,6 @@ import { useGanttDetailSlide } from "features/detail/hooks/useGanttDetailSlide";
 import { useGanttScrollApi } from "features/timeline/hooks/useGanttScrollApi";
 import { useGanttTaskMove } from "features/task-list/hooks/useGanttTaskMove";
 import { useGanttVirtualization } from "features/timeline/hooks/useGanttVirtualization";
-import { useGanttInitialScroll } from "features/timeline/hooks/useGanttInitialScroll";
 import { useGanttRangeExtension } from "features/timeline/hooks/useGanttRangeExtension";
 import { useGanttRangeReport } from "features/timeline/hooks/useGanttRangeReport";
 import { useGanttScaleReport } from "features/timeline/hooks/useGanttScaleReport";
@@ -67,7 +67,7 @@ const EMPTY_TASKS: Task[] = [];
 
 /** Gantt chart component. Creates a store per instance, so two charts on one page cannot share state. */
 const Gantt = /* @__PURE__ */ forwardRef<GanttHandle, GanttProps>(function Gantt(props, ref) {
-  const [store] = useState(() => createGanttStore(props.defaultScale));
+  const [store] = useState(() => createGanttStore(props.defaultScale, props.tasks));
 
   return (
     <GanttStoreContext.Provider value={store}>
@@ -251,18 +251,23 @@ function GanttChart(
   const slide = useGanttDetailSlide(detail.task);
 
   const canCreateTask = onTaskCreate !== undefined && canCreateTasks(interaction);
+  const createdStartRef = useRef<string>(undefined);
+  const createTask = (draft: GanttTaskDraft) => {
+    createdStartRef.current = draft.startDate;
+    onTaskCreate?.(draft);
+  };
   const { onDrawPointerDown, consumeDrawClick, ghost } = useGanttDrawCreate({
     enabled: canCreateTask,
     rowCount: rows.length,
-    onTaskCreate,
+    onTaskCreate: createTask,
     geometry,
   });
 
-  const proposeTask = useCallback(() => {
+  const proposeTask = () => {
     if (!canCreateTask) return;
     const draft = defaultTaskDraft(dayjs(), bottomRowCells, selectedScale);
-    if (draft) onTaskCreate?.(draft);
-  }, [canCreateTask, bottomRowCells, selectedScale, onTaskCreate]);
+    if (draft) createTask(draft);
+  };
 
   const resolvedTheme = useResolvedTheme(theme);
 
@@ -296,6 +301,9 @@ function GanttChart(
     scrollRef,
     bottomRowCells,
     syncWindow: virtual.syncWindow,
+    initialScrollTo,
+    viewportInsetPx: paneInset,
+    createdStartRef,
   });
 
   useGanttWheelZoom({
@@ -351,8 +359,6 @@ function GanttChart(
     addTask: () => handleRef.current.addTask(),
   }));
   useImperativeHandle(forwardedRef, () => handle, [handle]);
-
-  useGanttInitialScroll(initialScrollTo, bottomRowCells, scrollApi);
 
   const handleContentClick = (event: React.MouseEvent) => {
     if (consumeDrawClick() || event.target !== event.currentTarget) return;

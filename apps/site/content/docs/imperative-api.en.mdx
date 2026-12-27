@@ -86,7 +86,7 @@ Every scroll method returns with no error and no console output. An out-of-range
 
 `scrollToTask` searches the rendered rows, so a task under a collapsed parent stays out of reach until you expand it.
 
-The first scroll needs no ref. `initialScrollTo` takes `"today"` or a date string and scrolls there once, as soon as the timeline renders. Later data updates leave the scroll alone.
+The first scroll needs no ref. `initialScrollTo` takes `"today"` or a date string, and the chart opens there. Unless both ends are pinned, the chart opens again when its list becomes empty and when the first tasks with dates arrive. Other data updates leave the scroll alone. Without it, or when the date is outside the timeline, the chart opens at `visibleStart` or at its earliest task.
 
 ## Keep the picker in sync
 

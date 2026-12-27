@@ -77,6 +77,9 @@ export function ProjectChart() {
 왼쪽 패널에는 작업 이름이 나타나요. 막대는 작업 기간을 보여 주고, 화살표는 Design과 Build를
 연결해요. `showTaskList`는 왼쪽 패널을 켜고, `height`는 차트 높이를 정해요.
 
+막대는 `endDate`가 시작되는 시점에 끝나므로 Design은 3월 2일부터 5일까지예요.
+[작업 데이터](task-data#날짜-형식-정하기)를 참고해요.
+
 예제에는 작업에 필요한 여섯 필드가 모두 들어 있어요. `parentId: null`은 상위 작업이 없다는
 뜻이고, `sequence`는 표시 순서를 정해요. 실제 데이터를 연결할 때는 [작업 데이터](task-data)를
 참고하면 돼요.

@@ -93,7 +93,7 @@ export interface GanttDetailApi {
 ```ts
 /** 차트 밖에서 새 작업 제안하기 */
 export interface GanttTaskCreateApi {
-  /** "Add task" 버튼처럼 오늘(오늘이 타임라인 밖이면 첫 눈금) 눈금 하나 길이의 초안을 `onTaskCreate`로 전달. `onTaskCreate`가 없거나 타임라인이 비었거나 `allowTaskCreate`가 최종적으로 false면 아무 일도 하지 않음 */
+  /** "Add task" 버튼처럼 오늘(오늘이 타임라인 밖이면 첫 눈금) 눈금 하나 길이의 초안을 `onTaskCreate`로 전달. `onTaskCreate`가 없거나 `allowTaskCreate`가 최종적으로 false면 아무 일도 하지 않음 */
   addTask: () => void;
 }
 ```
@@ -145,7 +145,7 @@ export interface GanttScrollOptions {
 | `scrollToTask` | 모르는 id이거나 접힌 부모 아래 숨어 있어서 어떤 행에도 없을 때 | 스크롤 없음 |
 | `setScale` | 키가 다섯 배율 중 하나가 아닐 때 | 배율 변화 없음 |
 | `setScale` | 스크롤 컨테이너가 마운트되지 않았거나 타임라인 영역 가운데가 눈금 위가 아닐 때 | 앵커 없이 배율만 바뀜 |
-| `zoomToFit` | `tasks`가 비었거나 스크롤 컨테이너가 마운트되지 않았을 때 | 배율 변화 없음, 스크롤 없음 |
+| `zoomToFit` | 쓸 수 있는 날짜가 있는 작업이 없거나 스크롤 컨테이너가 마운트되지 않았을 때 | 배율 변화 없음, 스크롤 없음 |
 | `getScrollElement` | 차트가 마운트되지 않았을 때 | `null` |
 | `openDetail` | id가 `tasks`의 어떤 작업도 가리키지 않을 때 | 열리지 않음 |
 | `openDetail` | 방금 추가한 작업을, 그 작업을 넣는 `setTasks`를 부른 핸들러 안이나 그 커밋의 `useLayoutEffect`, 또는 그 커밋에서 React 트리상 차트보다 앞에 오는 컴포넌트의 `useEffect`에서 열 때 | 차트가 아직 그 작업을 갖고 있지 않아서 열리지 않음 |
@@ -153,7 +153,6 @@ export interface GanttScrollOptions {
 | `openDetail` | `renderDetail`도 `showDetail`도 켜지 않아서 패널이 꺼져 있을 때 | 열리지 않음 |
 | `closeDetail` | 패널이 꺼져 있거나 이미 닫혀 있을 때 | 아무 일도 없고 `onDetailChange`도 발생하지 않음 |
 | `addTask` | `onTaskCreate`가 없거나 `allowTaskCreate`가 `false`이거나 `allowTaskCreate` 없이 `readOnly`일 때 | 초안 없음, 콜백 없음 |
-| `addTask` | 작업도 없고 `visibleStart`와 `visibleEnd`로 고정한 표시 범위도 없어서 눈금이 없을 때 | 초안 없음, 콜백 없음 |
 
 ## 참고
 

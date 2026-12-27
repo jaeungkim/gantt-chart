@@ -122,8 +122,8 @@ export interface TaskTransformed extends Task {
 | Field | Type | Computed value | Present when |
 |---|---|---|---|
 | every `Task` field | as declared on `Task` | copied through unchanged | always |
-| `barLeft` | `number` | px from the timeline origin. `0` when the timeline has no cells | always |
-| `barWidth` | `number` | px, clamped to a minimum of `1`. `0` only when the timeline has no cells | always |
+| `barLeft` | `number` | px from the timeline origin. `0` when the timeline has no cells or the task has no dates | always |
+| `barWidth` | `number` | px, clamped to a minimum of `1`. `0` only when the timeline has no cells or the task has no dates | always |
 | `depth` | `number` | `parentId` chain depth with `hierarchy` on. Otherwise the depth of the `sequence` path, where a path whose parent path has no row, such as `'2.1'` with no `'2'`, counts as a root | always |
 | `order` | `number` | 1-based row number after collapsing and lane packing, so tasks packed onto one row share it. The copy `onDetailChange` and `renderDetail` receive holds `originalOrder` here instead | always |
 | `originalOrder` | `number` | the 1-based index in the sequence-sorted array, before the `order` rewrite | always |

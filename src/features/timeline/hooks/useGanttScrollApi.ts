@@ -85,14 +85,16 @@ export function useGanttScrollApi({
         top: outOfView
           ? Math.max(0, rowTop - visibleHeight / 2 + rowHeight / 2)
           : el.scrollTop,
-        left: Math.max(
-          0,
-          options?.align === "start"
-            ? task.barLeft
-            : task.barLeft +
-              task.barWidth / 2 -
-              (el.clientWidth - viewportInsetPx) / 2
-        ),
+        left: task.barWidth
+          ? Math.max(
+              0,
+              options?.align === "start"
+                ? task.barLeft
+                : task.barLeft +
+                  task.barWidth / 2 -
+                  (el.clientWidth - viewportInsetPx) / 2
+            )
+          : el.scrollLeft,
         behavior: scrollBehavior(options),
       });
     },

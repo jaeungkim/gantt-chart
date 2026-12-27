@@ -265,18 +265,21 @@ export function snapDrawnRange(
 }
 
 export function findDateRangeFromTasks(
-  tasks: Task[]
+  tasks: Task[],
+  emptyAt = NaN
 ): { minDate: Dayjs; maxDate: Dayjs } {
   let minTime = Infinity;
   let maxTime = -Infinity;
 
   for (const task of tasks) {
-    const start = task.startDate ? dayjs(task.startDate).valueOf() : NaN;
-    if (!Number.isNaN(start)) minTime = Math.min(minTime, start);
-
-    const end = task.endDate ? dayjs(task.endDate).valueOf() : NaN;
-    if (!Number.isNaN(end)) maxTime = Math.max(maxTime, end);
+    for (const date of [task.startDate, task.endDate]) {
+      const time = date ? dayjs(date).valueOf() : NaN;
+      if (Number.isNaN(time)) continue;
+      minTime = Math.min(minTime, time);
+      maxTime = Math.max(maxTime, time);
+    }
   }
+  if (minTime === Infinity) minTime = maxTime = emptyAt;
 
   return {
     minDate: dayjs(minTime),
@@ -352,10 +355,6 @@ export function computeTimelineData(
   const fixedStart = visibleRange?.start;
   const fixedEnd = visibleRange?.end;
 
-  if (!rawTasks.length && !(fixedStart && fixedEnd)) {
-    return { bottomCells: [], transformedTasks: [] };
-  }
-
   const tree = hierarchy ? buildTaskTree(rawTasks) : undefined;
   const tasks = tree ? rollUpTasks(rawTasks, tree) : rawTasks;
 
@@ -363,7 +362,7 @@ export function computeTimelineData(
   let rangeEnd = fixedEnd;
 
   if (!rangeStart || !rangeEnd) {
-    const fitted = findDateRangeFromTasks(tasks);
+    const fitted = findDateRangeFromTasks(tasks, Date.now());
     const minDate = fixedEnd?.isBefore(fitted.minDate) ? fixedEnd : fitted.minDate;
     const maxDate = fixedStart?.isAfter(fitted.maxDate) ? fixedStart : fitted.maxDate;
     const { tickUnit, unitPerTick } = GANTT_SCALE_CONFIG[selectedScale];

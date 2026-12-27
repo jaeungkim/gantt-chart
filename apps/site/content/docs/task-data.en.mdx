@@ -45,6 +45,10 @@ Dates without an offset are also read as UTC. Edits return full UTC ISO strings,
 
 A bar move leaves a date that does not parse untouched, such as an empty placeholder on a summary row. Resizing an edge whose date does not parse gives it the date where the edge is dropped.
 
+`endDate` is the moment a task ends, so a date-only end leaves that day out. `2026-03-02` to `2026-03-06` covers March 2 to 5. If your data stores the last working day, add one day before you pass it in and subtract one when you save.
+
+For a task with no schedule yet, set both dates to `''`. Its row stays in the list and no bar is drawn.
+
 The chart does not offer a local-time-zone mode. [Locale and date formats](i18n) changes labels, not the time zone used for layout.
 
 ## Set order and structure

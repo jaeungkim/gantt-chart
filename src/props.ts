@@ -44,7 +44,7 @@ export interface GanttProps extends GanttInteractionConfig {
   workingWeekdays?: number[];
   /** Days off on top of `workingWeekdays`, as `YYYY-MM-DD` strings or `Holiday` objects. Compared by identity, so pass a stable array. */
   holidays?: (string | Holiday)[];
-  /** Scrolls once, unanimated, to `"today"` or a date string as soon as the timeline renders; it never scrolls again. */
+  /** Where the chart opens, `"today"` or a date string, and where it opens again when an empty chart gets its first tasks. Once set, changing it does not scroll the chart. Omitted, it opens at `visibleStart` or at its earliest task. */
   initialScrollTo?: "today" | string;
   /** Pins the timeline's start to this ISO date instead of fitting the tasks; `infiniteScroll` then never extends that side. */
   visibleStart?: string;
@@ -117,7 +117,7 @@ export interface GanttDetailApi {
 
 /** Proposing a new task from outside the chart. */
 export interface GanttTaskCreateApi {
-  /** Sends a one-tick draft at today (the first tick while today is off the timeline) to `onTaskCreate`, as the "Add task" button does; no-op without it, on an empty timeline, or while `allowTaskCreate` resolves false. */
+  /** Sends a one-tick draft at today (the first tick while today is off the timeline) to `onTaskCreate`, as the "Add task" button does; no-op without it or while `allowTaskCreate` resolves false. */
   addTask: () => void;
 }
 

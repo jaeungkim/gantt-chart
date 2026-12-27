@@ -66,7 +66,7 @@ import { ReactGanttChart, type GanttProps } from '@jaeungkim/gantt-chart';
 |---|---|---|---|
 | `zoomOnWheel` | `boolean` | `false` | Ctrl/Cmd + 휠로 배율을 순서대로 바꿔요. [타임라인](../timeline) 참고. |
 | `infiniteScroll` | `boolean` | `false` | 어느 쪽 끝에든 가까워지면 렌더링 범위를 늘려요. [타임라인](../timeline) 참고. |
-| `initialScrollTo` | `"today" \| string` | 없음 | 타임라인이 처음 렌더링된 뒤 한 번만 스크롤해요. [명령형 API](../imperative-api) 참고. |
+| `initialScrollTo` | `"today" \| string` | 없음 | 차트가 열리는 위치예요. 빈 차트에 작업이 들어오면 다시 이 위치로 이동해요. 한 번 넘긴 뒤에는 값을 바꿔도 스크롤하지 않아요. 생략하면 `visibleStart`나 가장 이른 작업에서 열려요. [명령형 API](../imperative-api) 참고. |
 | `autoScrollOnDrag` | `boolean` | `true` | 뷰포트 가장자리에서 막대를 끌면 타임라인이 스크롤돼요. [작업 편집](../editing) 참고. |
 
 ## 편집 권한

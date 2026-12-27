@@ -35,6 +35,7 @@ const TASKS: TaskTransformed[] = Array.from({ length: 40 }, (_, i) => ({
   order: i + 1,
   originalOrder: i + 1,
 }));
+const CREATED_START = { current: TASKS[0].startDate };
 
 function scrollBox(clientHeight: number) {
   const box = {
@@ -223,6 +224,8 @@ describe("a scroll call in the same tick as a scale change", () => {
       scrollRef,
       bottomRowCells,
       syncWindow: () => {},
+      viewportInsetPx: 0,
+      createdStartRef: CREATED_START,
     });
     onApi(
       useGanttScrollApi({

@@ -12,7 +12,7 @@ export function calculateDateOffsets(
   timelineTicks: GanttBottomRowCell[],
   scaleKey: GanttScaleKey
 ): { barLeft: number; barWidth: number } {
-  if (!timelineTicks.length) {
+  if (!timelineTicks.length || (!startDate.isValid() && !endDate.isValid())) {
     return { barLeft: 0, barWidth: 0 };
   }
 

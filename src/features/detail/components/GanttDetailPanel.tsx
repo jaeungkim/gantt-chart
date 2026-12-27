@@ -238,7 +238,7 @@ export default function GanttDetailPanel({
                     />
                   ) : (
                     <span className="gantt-detail-value">
-                      {tooltip(field === "startDate" ? start : end)}
+                      {dayjs(task[field]).isValid() && tooltip(field === "startDate" ? start : end)}
                     </span>
                   )}
                 </label>

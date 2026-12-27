@@ -26,6 +26,7 @@ const TASKS: Task[] = Array.from({ length: 40 }, (_, i) => ({
   parentId: null,
   sequence: String(i + 1),
 }));
+const CREATED_START = { current: TASKS[0].startDate };
 
 type Zoom = (scale: GanttScaleKey, anchor: GanttZoomAnchor) => void;
 
@@ -54,6 +55,8 @@ function Chart({
     scrollRef,
     bottomRowCells,
     syncWindow: virtual.syncWindow,
+    viewportInsetPx: 0,
+    createdStartRef: CREATED_START,
   });
   onRender(virtual, zoomTo);
   return null;
