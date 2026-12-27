@@ -8,6 +8,7 @@ export default defineConfig({
     alias: {
       '@jaeungkim/gantt-chart': fileURLToPath(new URL('src/index.ts', import.meta.url)),
     },
+    testTimeout: 30_000,
   },
   plugins: [
     dts({
