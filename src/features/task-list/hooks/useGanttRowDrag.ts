@@ -143,9 +143,8 @@ export function useGanttRowDrag({
       if (!scrollEl || lastClientY === null) return;
 
       const { top, bottom } = timelineEdges(scrollEl);
-      const velocity = edgeScrollVelocity(lastClientY, top + HEADER_HEIGHT, bottom);
-      const travelled = lastClientY - startClientY;
-      if (Math.abs(travelled) > slop && velocity * travelled > 0) {
+      const velocity = edgeScrollVelocity(lastClientY, top + HEADER_HEIGHT, bottom, startClientY);
+      if (velocity !== 0 && Math.abs(lastClientY - startClientY) > slop) {
         scrollEl.scrollTop += velocity;
       }
 

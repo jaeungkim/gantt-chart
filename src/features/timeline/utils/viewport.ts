@@ -72,16 +72,18 @@ const EDGE_SCROLL_MAX_PX_PER_FRAME = 22;
 export function edgeScrollVelocity(
   clientX: number,
   left: number,
-  right: number
+  right: number,
+  startX: number
 ): number {
   const width = right - left;
   if (width <= 0) return 0;
 
   const zone = Math.min(EDGE_SCROLL_THRESHOLD, width / 2);
-  if (clientX < left + zone) {
+  // A drag that starts near an edge and pulls away from it must not scroll back toward it.
+  if (clientX < left + zone && clientX < startX) {
     return -EDGE_SCROLL_MAX_PX_PER_FRAME * Math.min(1, (left + zone - clientX) / zone);
   }
-  if (clientX > right - zone) {
+  if (clientX > right - zone && clientX > startX) {
     return (
       EDGE_SCROLL_MAX_PX_PER_FRAME * Math.min(1, (clientX - (right - zone)) / zone)
     );

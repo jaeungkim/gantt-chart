@@ -346,6 +346,23 @@ describe("an uncommitted draft", () => {
     expect(onTasksChange.mock.lastCall![0][0].name).toBe("Alpha");
   });
 
+  it("stays in a date field of a task without dates when the chart renders", async () => {
+    const element = () =>
+      createElement(
+        Gantt,
+        chartProps({ tasks: [{ ...tasks[0], startDate: "", endDate: "" }], detailTaskId: "build" })
+      );
+    const { host, rerender } = await render(element());
+    const start = host.querySelector<HTMLInputElement>('aside input[type="date"]')!;
+    // A half-typed date reads as "", and any write to the field clears it.
+    const write = vi.spyOn(start, "value", "set");
+
+    await rerender(element());
+
+    expect(start.value).toBe("");
+    expect(write).not.toHaveBeenCalled();
+  });
+
   it("is not written to the task the panel switches to", async () => {
     const onTasksChange = vi.fn();
     const sameDates = [tasks[0], { ...tasks[0], id: "ship", name: "Ship", sequence: "3" }];

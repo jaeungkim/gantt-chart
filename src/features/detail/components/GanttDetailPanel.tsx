@@ -263,7 +263,7 @@ export default function GanttDetailPanel({
               </span>
             </span>
             <span className="gantt-detail-dates">
-              {(["startDate", "endDate"] as const).map((field) => (
+              {([["startDate", start], ["endDate", end]] as const).map(([field, date]) => (
                 <label key={field} className="gantt-detail-field">
                   <span className="gantt-detail-sublabel">
                     {field === "startDate" ? "Start" : "End"}
@@ -272,12 +272,12 @@ export default function GanttDetailPanel({
                     <DetailInput
                       className="gantt-detail-input"
                       type="date"
-                      value={dayjs(task[field]).format("YYYY-MM-DD")}
+                      value={date.isValid() ? date.format("YYYY-MM-DD") : ""}
                       commit={(next) => commitField(field, next)}
                     />
                   ) : (
                     <span className="gantt-detail-value">
-                      {dayjs(task[field]).isValid() && tooltip(field === "startDate" ? start : end)}
+                      {date.isValid() && tooltip(date)}
                     </span>
                   )}
                 </label>

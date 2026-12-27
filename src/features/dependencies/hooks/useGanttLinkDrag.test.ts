@@ -128,7 +128,7 @@ function mountLink(scrollTop: number, scrollLeft: number, sourceIndex = 13) {
     return draft;
   };
 
-  return { drag, over, wheel, onDependencyCreate, onTasksChange };
+  return { drag, over, wheel, scrollEl, onDependencyCreate, onTasksChange };
 }
 
 describe("releasing a link drag", () => {
@@ -149,6 +149,23 @@ describe("releasing a link drag", () => {
 
     expect(draft).toMatchObject({ hoverTaskId: "t7", viewRight: BOX.right - BOX.left - GRID });
     expect(link.onDependencyCreate.mock.lastCall![0]).toMatchObject({ successorId: "t7" });
+  });
+
+  it("scrolls toward an edge only when the pull goes there", () => {
+    const link = mountLink(380, 860);
+    let runFrame = () => {};
+    vi.stubGlobal("requestAnimationFrame", (callback: () => void) => {
+      runFrame = callback;
+      return 1;
+    });
+    const { x, y } = link.over(13);
+    const scrolledAfterPull = (px: number) => {
+      link.drag({ x: x + px, y }, () => runFrame());
+      return link.scrollEl.scrollLeft - 860;
+    };
+
+    expect(scrolledAfterPull(10)).toBe(0);
+    expect(scrolledAfterPull(-10)).toBeLessThan(0);
   });
 
   type Link = ReturnType<typeof mountLink>;
