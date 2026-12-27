@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Gantt from "Gantt";
 import type { Task } from "core/types";
 import { OPENING_LEAD_PX } from "shared/constants";
-import { click, dispatch, keydown, render } from "shared/testing/dom";
+import { click, dispatch, keydown, pointer, render } from "shared/testing/dom";
 
 type GanttProps = ComponentProps<typeof Gantt>;
 
@@ -209,6 +209,55 @@ describe("editing", () => {
       "Ship",
       "Design",
     ]);
+  });
+
+  it("saves a name on Enter and puts the old one back on Escape", async () => {
+    const { host, onTasksChange } = await openPanel();
+    const name = host.querySelector<HTMLInputElement>('input[aria-label="Task name"]')!;
+
+    await type(name, "Ship");
+    await keydown("Escape", name);
+    expect(name.value).toBe("Build");
+    expect(onTasksChange).not.toHaveBeenCalled();
+
+    await type(name, "Ship");
+    await keydown("Enter", name);
+    expect(onTasksChange.mock.lastCall?.[0][0].name).toBe("Ship");
+  });
+
+  it("saves the start, the end and the progress to their own fields", async () => {
+    const { host, onTasksChange } = await openPanel();
+    const [start, end] = host.querySelectorAll<HTMLInputElement>('aside input[type="date"]');
+    const progress = host.querySelector<HTMLInputElement>('aside input[type="range"]')!;
+    const saved = () => onTasksChange.mock.lastCall?.[0][0];
+    const dates = () => [saved().startDate.slice(0, 10), saved().endDate.slice(0, 10)];
+
+    await type(start, "2026-09-03");
+    await keydown("Enter", start);
+    expect(dates()).toEqual(["2026-09-03", "2026-09-18"]);
+
+    await type(end, "2026-09-22");
+    await keydown("Enter", end);
+    expect(dates()).toEqual(["2026-09-03", "2026-09-22"]);
+
+    await type(progress, "70");
+    await pointer("pointerup", progress, 0, 0);
+    expect(saved()).toMatchObject({ progress: 70 });
+  });
+
+  it("hands the panel to renderDetail, which can save and close", async () => {
+    const { host, onTasksChange, closes } = await openPanel({
+      renderDetail: ({ task, update, close }) => [
+        createElement("button", { key: "save", onClick: () => update({ name: `${task.name}!` }) }),
+        createElement("button", { key: "close", onClick: close }),
+      ],
+    });
+    const [save, close] = panel(host)!.querySelectorAll("button");
+
+    await click(save);
+    expect(onTasksChange.mock.lastCall?.[0][0].name).toBe("Build!");
+    await click(close);
+    expect(closes()).toBe(1);
   });
 
   it("shows the fields as text with no inputs while the chart is read-only", async () => {

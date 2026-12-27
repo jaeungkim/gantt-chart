@@ -29,7 +29,7 @@ const TASKS: TaskTransformed[] = Array.from({ length: 40 }, (_, i) => ({
   endDate: "2026-09-08",
   parentId: null,
   sequence: String(i + 1),
-  barLeft: 100,
+  barLeft: 1000,
   barWidth: 120,
   depth: 0,
   order: i + 1,
@@ -56,8 +56,10 @@ function scrollBox(clientHeight: number) {
 function Probe({
   box,
   bottomRowCells,
+  viewportInsetPx,
   onApi,
 }: {
+  viewportInsetPx: number;
   box: ReturnType<typeof scrollBox>;
   bottomRowCells: GanttBottomRowCell[];
   onApi: (api: GanttScrollApi) => void;
@@ -68,7 +70,7 @@ function Probe({
       bottomRowCells,
       transformedTasks: TASKS,
       selectedScale: "month",
-      viewportInsetPx: 0,
+      viewportInsetPx,
       zoomTo: () => {},
       geometry,
     })
@@ -78,7 +80,8 @@ function Probe({
 
 function mountApi(
   box: ReturnType<typeof scrollBox>,
-  store = createGanttStore("month")
+  store = createGanttStore("month"),
+  viewportInsetPx = 0
 ): GanttScrollApi {
   let api!: GanttScrollApi;
   renderToString(
@@ -88,6 +91,7 @@ function mountApi(
       createElement(Probe, {
         box,
         bottomRowCells: store.getState().bottomRowCells,
+        viewportInsetPx,
         onApi: (next) => (api = next),
       })
     )
@@ -115,6 +119,29 @@ describe("scrollToTask under the sticky header", () => {
 
     const { top, bottom } = band(box);
     expect(29 * ROW + ROW / 2).toBe((top + bottom) / 2);
+  });
+});
+
+describe("beside a task list 220px wide", () => {
+  const LIST = 220;
+  const start = dayjs("2026-08-02");
+
+  it("centres a date or a task in the part the list leaves free, or starts there", () => {
+    const store = createGanttStore("month");
+    store.setState({ bottomRowCells: Array.from({ length: 20 }, (_, i) => ({ startDate: start.add(i, "week"), widthPx: 126 })) });
+    const box = scrollBox(600);
+    const api = mountApi(box, store, LIST);
+    const date = start.add(10, "week").toDate();
+    const left = (scroll: () => void) => (scroll(), box.scrollLeft);
+    const free = box.clientWidth - LIST;
+
+    const datePx = left(() => api.scrollToDate(date, { align: "start" }));
+    expect(datePx).toBe(1260);
+    expect(left(() => api.scrollToDate(date))).toBe(datePx - free / 2);
+
+    const { barLeft, barWidth } = TASKS[0];
+    expect(left(() => api.scrollToTask("t1", { align: "start" }))).toBe(barLeft);
+    expect(left(() => api.scrollToTask("t1"))).toBe(barLeft + barWidth / 2 - free / 2);
   });
 });
 
