@@ -49,16 +49,16 @@ export const DATE_FORMATS: Record<GanttScaleKey, string> = {
   day: 'MMM D, YYYY HH:mm [UTC]',
   week: 'MMM D, YYYY',
   month: 'MMM D, YYYY',
-  quarter: 'MMM YYYY',
-  year: 'MMM YYYY',
+  quarter: 'MMM D, YYYY',
+  year: 'MMM D, YYYY',
 };
 
 export const RANGE_FORMATS: Record<GanttScaleKey, string> = {
   day: 'HH:mm [UTC]',
   week: 'MMM D',
   month: 'MMM D',
-  quarter: 'MMM YYYY',
-  year: 'MMM YYYY',
+  quarter: 'MMM D',
+  year: 'MMM D',
 };
 
 export const MIN_HOLIDAY_LABEL_PX = 44;
