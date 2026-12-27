@@ -83,9 +83,9 @@ row's progress is the same bar without a handle. Duration and Depends on are der
 [interaction configuration](ref/interaction-config) for precedence.
 
 A field commits on blur and on `Enter`, and the slider commits when it is released. The change arrives through `onTasksChange` with the same
-whole array a drag sends, and the panel has no callback of its own. `Escape` reverts the field and
-leaves the panel open. A blank name, an incomplete date and an end that is not after the start
-revert with no message. On a milestone, either date moves both.
+whole array a drag sends, and the panel has no callback of its own. `Escape` reverts an edited
+field, and closes the panel when there is nothing to revert. A blank name, an incomplete date and an
+end that is not after the start revert with no message. On a milestone, either date moves both.
 
 Editing a date replaces the date part and keeps the task's time of day, clamped to the same
 `minDate` and `maxDate` a drag obeys. A date input reads `YYYY-MM-DD` whatever the `locale`.

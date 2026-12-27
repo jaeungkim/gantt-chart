@@ -75,6 +75,16 @@ describe('packLanes', () => {
     expect(idsOf(rows)).toEqual([['early', 'late']]);
   });
 
+  it('gives an undated task its own row without splitting the dated ones', () => {
+    const rows = packLanes([
+      task('late', '2025-02-01', '2025-02-05'),
+      task('undated', '', ''),
+      task('epoch', '1970-01-01', '1970-01-05'),
+    ]);
+
+    expect(idsOf(rows)).toEqual([['epoch', 'late'], ['undated']]);
+  });
+
 });
 
 describe('buildGanttRows', () => {

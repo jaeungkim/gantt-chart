@@ -4,7 +4,7 @@ import type { VirtualItem } from "shared/virtual/window";
 
 /** Options for `scrollToDate`, `scrollToToday` and `scrollToTask`. See https://gantt.jaeungkim.com/docs/ref/handle */
 export interface GanttScrollOptions {
-  /** Animates the scroll (default `true`); `false`, or a user preference for reduced motion, makes it instant. */
+  /** Animates the scroll (default `true`); `false`, or a user preference for reduced motion, makes it instant, and so does `infiniteScroll` near the start of the timeline. */
   smooth?: boolean;
   /** Where the target lands horizontally: the left edge of the timeline area, or its centre (default `"center"`). */
   align?: "start" | "center";

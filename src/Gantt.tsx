@@ -344,6 +344,7 @@ function GanttChart(
     transformedTasks: rowTasks,
     selectedScale,
     viewportInsetPx: paneInset,
+    growsLeft: infiniteScroll && !visibleStart,
     zoomTo,
     geometry,
   });

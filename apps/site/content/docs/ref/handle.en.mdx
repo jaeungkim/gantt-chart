@@ -112,7 +112,7 @@ turns creation off.
 ```ts
 /** Options for `scrollToDate`, `scrollToToday` and `scrollToTask`. */
 export interface GanttScrollOptions {
-  /** Animates the scroll (default `true`); `false`, or a user preference for reduced motion, makes it instant. */
+  /** Animates the scroll (default `true`); `false`, or a user preference for reduced motion, makes it instant, and so does `infiniteScroll` near the start of the timeline. */
   smooth?: boolean;
   /** Where the target lands horizontally: the left edge of the timeline area, or its centre (default `"center"`). */
   align?: "start" | "center";
@@ -121,7 +121,7 @@ export interface GanttScrollOptions {
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
-| `smooth` | `boolean` | `true` | `false` scrolls with `behavior: "auto"`. Any other value, `undefined` included, animates with `behavior: "smooth"`, except under `prefers-reduced-motion: reduce`, where every call scrolls with `"auto"`. |
+| `smooth` | `boolean` | `true` | `false` scrolls with `behavior: "auto"`. Any other value, `undefined` included, animates with `behavior: "smooth"`, except under `prefers-reduced-motion: reduce`, where every call scrolls with `"auto"`. With `infiniteScroll` and no `visibleStart`, a call to or from a place near the start of the timeline also uses `"auto"`. |
 | `align` | `"start" \| "center"` | `"center"` | `"start"` puts the target at the left edge of the timeline area. `"center"` centres it in the timeline area, measured against the width that remains beside the task list pane. |
 
 Horizontal targets are clamped with `Math.max(0, ...)`, so a target left of the timeline origin

@@ -78,7 +78,7 @@ ganttRef.current?.scrollToDate('2026-09-01', { smooth: false, align: 'start' });
 ganttRef.current?.scrollToTask('build');
 ```
 
-Every scroll method takes the same options. `smooth` animates unless you pass the literal `false` or the user prefers reduced motion. `align` centres the target unless you pass the literal `'start'`, which puts it at the left edge of the timeline area.
+Every scroll method takes the same options. `smooth` animates unless you pass the literal `false` or the user prefers reduced motion. With `infiniteScroll` and no `visibleStart`, a scroll to or from the start of the timeline jumps instead. `align` centres the target unless you pass the literal `'start'`, which puts it at the left edge of the timeline area.
 
 Centring measures the viewport with the pinned task list pane subtracted. Horizontally, `scrollToTask` targets the bar's left edge under `align: 'start'` and the bar's midpoint otherwise. `align` has no vertical effect, and both targets clamp at `0`.
 

@@ -48,7 +48,7 @@ Tasks without a `lane`, or with an empty string, keep their own rows.
 
 ## Understand the layout
 
-Within a lane, tasks are placed by start date into the first available row. Tasks can touch at their endpoints and still share a row. Overlaps create additional rows; they do not change task dates.
+Within a lane, tasks are placed by start date into the first available row. Tasks can touch at their endpoints and still share a row. Overlaps create additional rows; they do not change task dates. A task without a start date goes last, on a row of its own.
 
 The lane's rows appear at its first member's position in `sequence` order. Lane values match exactly, so `design` and `Design` are separate lanes.
 
