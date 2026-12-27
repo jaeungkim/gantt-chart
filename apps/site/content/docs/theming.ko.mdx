@@ -57,7 +57,7 @@ export function ProjectChart() {
 Tailwind, fumadocs 구성이 이미 이 값을 쓰니 `theme` prop이 없는 차트는 추가 설정 없이 앱의 토글을
 따라가요.
 
-`MutationObserver`가 `<html>`의 `class`, `style`, `data-theme`을 감시해서 새로고침이나 리마운트
+`MutationObserver`가 `<html>`의 속성을 감시해서 새로고침이나 리마운트
 없이 다음 렌더에서 다시 칠해요. 읽는 대상은 `<html>`뿐이라 `<body>`나 래퍼에 설정한 값은 차트에
 닿지 않아요.
 

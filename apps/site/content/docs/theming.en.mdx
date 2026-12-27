@@ -57,8 +57,8 @@ follows the page's `color-scheme`, read from `<html>`.
 Tailwind and fumadocs setups built on it already write it, so a chart with no `theme` follows your
 app's toggle with no extra wiring.
 
-A `MutationObserver` watches `<html>` for `class`, `style` and `data-theme`, so a switch repaints
-the chart on the next render, with no reload or remount. Only `<html>` is read, so a value on
+A `MutationObserver` watches the attributes of `<html>`, so a switch repaints the chart on the next
+render, with no reload or remount. Only `<html>` is read, so a value on
 `<body>` or a wrapper does not reach the chart.
 
 Pass `'light'` or `'dark'` to pin one chart, or `'system'` to track the OS inside an app whose own

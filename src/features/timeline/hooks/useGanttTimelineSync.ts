@@ -144,6 +144,10 @@ export function useGanttTimelineSync({
   return useCallback(
     (scale: GanttScaleKey, anchor: GanttZoomAnchor) => {
       if (scale === scaleRef.current) {
+        if (storeApi.getState().selectedScale !== scale) {
+          pendingAnchorRef.current = null;
+          storeApi.getState().setSelectedScale(scale);
+        }
         const scrollEl = scrollRef.current;
         const px = calculateDateOffsetPx(anchor.date, cellsRef.current, scale);
         if (scrollEl && px !== null) {

@@ -27,10 +27,7 @@ const subscribe = (onChange: () => void) => {
   media?.addEventListener('change', onChange);
 
   const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class', 'style', 'data-theme'],
-  });
+  observer.observe(document.documentElement, { attributes: true });
 
   return () => {
     media?.removeEventListener('change', onChange);

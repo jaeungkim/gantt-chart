@@ -69,12 +69,13 @@ export function useVirtualWindow({
 
     sync();
     element.addEventListener('scroll', onScroll, { passive: true });
-    const observer = new ResizeObserver(sync);
-    observer.observe(element);
+    // jsdom, where an app's component tests may run, has no ResizeObserver.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
+    observer?.observe(element);
 
     return () => {
       element.removeEventListener('scroll', onScroll);
-      observer.disconnect();
+      observer?.disconnect();
     };
   }, [scrollRef, onScroll, sync]);
 

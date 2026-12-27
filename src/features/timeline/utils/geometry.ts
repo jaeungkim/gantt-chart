@@ -287,6 +287,9 @@ export function findDateRangeFromTasks(
   };
 }
 
+/** Keeps an open-ended date such as 9999-12-31 from building a timeline too long to draw. */
+export const MAX_TIMELINE_CELLS = 120_000;
+
 function createBottomRowCells(
   rangeStart: Dayjs,
   rangeEnd: Dayjs,
@@ -299,7 +302,7 @@ function createBottomRowCells(
     ? groupStartDate(rangeStart, tickAlign)
     : rangeStart.startOf(tickUnit);
 
-  while (current.isBefore(rangeEnd)) {
+  while (current.isBefore(rangeEnd) && cells.length < MAX_TIMELINE_CELLS) {
     const next = current.add(unitPerTick, tickUnit);
     cells.push({
       startDate: current,
