@@ -148,6 +148,10 @@ describe("a zoom while the chart opens", () => {
 
   const plan = [{ ...TWO_TASKS[0], startDate: "2026-01-01", endDate: "2026-06-01" }];
 
+  const pxFromLeftEdge = (host: HTMLElement) =>
+    parseFloat(host.querySelector<HTMLElement>('.gantt-task-bar[data-task-id="a"]')!.style.left) -
+    host.querySelector(".gantt-scroll-container")!.scrollLeft;
+
   function MountEffect({ onScaleChange }: { onScaleChange: (scale: string) => void }) {
     const ref = useRef<GanttHandle>(null);
     useEffect(() => ref.current?.zoomToFit(), []);
@@ -167,7 +171,51 @@ describe("a zoom while the chart opens", () => {
     ["from an effect for tasks that just arrived", TasksArrive],
   ])("fits the plan when called %s", async (_, Host) => {
     const onScaleChange = vi.fn();
-    await render(createElement(Host, { onScaleChange }));
+    const { host } = await render(createElement(Host, { onScaleChange }));
+    expect(onScaleChange.mock.calls).toEqual([["quarter"]]);
+    expect(pxFromLeftEdge(host)).toBe(0);
+  });
+
+  it("wins over initialScrollTo, also at the scale the chart opens with", async () => {
+    const month = [{ ...plan[0], startDate: "2026-01-01", endDate: "2026-02-10" }];
+    function Host() {
+      const ref = useRef<GanttHandle>(null);
+      useEffect(() => ref.current?.zoomToFit(), []);
+      return createElement(Gantt, { tasks: month, ref, initialScrollTo: "2026-02-01" });
+    }
+    const { host } = await render(createElement(Host));
+    expect(pxFromLeftEdge(host)).toBe(0);
+  });
+
+  it("fits the new plan when tasks are swapped at the same scale", async () => {
+    const onScaleChange = vi.fn();
+    const planOf = (startDate: string, endDate: string) => [{ ...plan[0], startDate, endDate }];
+    let swap!: () => void;
+    function Host() {
+      const ref = useRef<GanttHandle>(null);
+      const [tasks, setTasks] = useState(() => planOf("2026-01-01", "2026-02-10"));
+      swap = () => setTasks(planOf("2027-05-01", "2027-06-10"));
+      useEffect(() => ref.current?.zoomToFit(), [tasks]);
+      return createElement(Gantt, { tasks, ref, onScaleChange });
+    }
+    const { host } = await render(createElement(Host));
+    await act(async () => swap());
+    expect(pxFromLeftEdge(host)).toBe(0);
+    expect(onScaleChange).not.toHaveBeenCalled();
+  });
+
+  it("reads a parent's dates from its children with hierarchy on", async () => {
+    const onScaleChange = vi.fn();
+    const tasks = [
+      { ...plan[0], id: "p", startDate: "2020-01-01", endDate: "2030-01-01" },
+      { ...plan[0], parentId: "p", sequence: "1.1" },
+    ];
+    function Host() {
+      const ref = useRef<GanttHandle>(null);
+      useEffect(() => ref.current?.zoomToFit(), []);
+      return createElement(Gantt, { tasks, ref, onScaleChange, hierarchy: true });
+    }
+    await render(createElement(Host));
     expect(onScaleChange.mock.calls).toEqual([["quarter"]]);
   });
 

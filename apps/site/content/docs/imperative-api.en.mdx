@@ -67,7 +67,7 @@ export function GanttToolbar() {
 
 The ref is `null` until the chart mounts, so optional-chain every call. The buttons keep no state of their own, because each method reads the chart's current state when it runs. Type declarations are in [GanttHandle](ref/handle).
 
-One handler can chain calls. Call a scroll method after `setScale` or `zoomToFit()` in the same tick and it lands on the scale the zoom leaves. Called before the zoom, it survives only a zoom that changes the scale, and `zoomToFit()` picks the scale itself.
+One handler can chain calls. Call a scroll method after `setScale` or `zoomToFit()` in the same tick and it lands on the scale the zoom leaves. Called before the zoom, it survives only a `setScale` that changes the scale.
 
 ## Scroll the timeline
 
@@ -96,9 +96,10 @@ Wheel zoom and `zoomToFit()` both report through `onScaleChange`, so the select 
 
 ## Fit the whole project
 
-`zoomToFit()` reads the earliest start and the latest end across `tasks`, so you can call it as the chart opens. It tries the five
-scales from finest to coarsest and switches to the first one whose span fits the timeline width. When
-none fits it uses `year`, and the earliest date is pinned to the left edge.
+`zoomToFit()` reads the earliest start and the latest end across `tasks`, so you can call it as the
+chart opens. It tries the five scales from finest to coarsest and switches to the first one whose
+span fits the timeline width. When none fits it uses `year`, and the earliest date is pinned to the
+left edge.
 
 The fit is measured against each scale's average pixels per millisecond, which is exact where ticks have a fixed duration. `quarter` and `year` use calendar-length cells, so a span within a few percent of the viewport width can land on the neighbouring scale.
 

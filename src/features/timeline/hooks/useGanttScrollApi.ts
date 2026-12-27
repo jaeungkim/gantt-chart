@@ -197,7 +197,7 @@ export function useGanttScrollApi({
 
   const zoomToFit = useCallback(() => {
     const el = scrollRef.current;
-    if (!el) return;
+    if (!el?.clientWidth) return;
 
     // From the store, because an app's effect for new tasks runs before the chart has drawn them.
     const { rawTasks } = storeApi.getState();
@@ -208,7 +208,9 @@ export function useGanttScrollApi({
       date: minDate,
       viewportX: 0,
     });
-  }, [hierarchy, storeApi, scrollRef, viewportInsetPx, zoomTo]);
+    // Again once the ticks are drawn, because new tasks or the opening position can move the view after the zoom.
+    scrollToDate(minDate.toDate(), { smooth: false, align: "start" });
+  }, [hierarchy, storeApi, scrollRef, viewportInsetPx, zoomTo, scrollToDate]);
 
   return useMemo(
     () => ({

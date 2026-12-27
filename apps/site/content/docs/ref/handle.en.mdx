@@ -61,7 +61,7 @@ export interface GanttScrollApi {
   scrollToTask: (taskId: string, options?: GanttScrollOptions) => void;
   /** Switches the scale, keeping the centre date centred; an unknown key is ignored. */
   setScale: (scale: GanttScaleKey) => void;
-  /** Switches to the finest scale the rendered tasks fit at and pins the earliest start to the left edge; no-op with no tasks. */
+  /** Switches to the finest scale the tasks fit at and pins the earliest start to the left edge; no-op with no tasks. */
   zoomToFit: () => void;
   /** Returns the chart's scroll container element, or `null` while the chart is not mounted. */
   getScrollElement: () => HTMLDivElement | null;
@@ -149,6 +149,7 @@ below returns without throwing and without a console warning.
 | `setScale` | the key is not one of the five scales | no scale change |
 | `setScale` | the scroll container is not mounted, or the centre of the timeline area is not over a tick | the scale changes, with no anchor |
 | `zoomToFit` | no task has a usable date, or the scroll container is not mounted | no scale change, no scroll |
+| `zoomToFit` | the tasks just changed, and the call runs in the same handler as the `setTasks`, or in a `useLayoutEffect` of that commit | the chart fits the tasks from before, because it does not hold the new ones yet |
 | `getScrollElement` | the chart is not mounted | `null` |
 | `openDetail` | the id names no task in `tasks` | no open |
 | `openDetail` | the task was just added, and the call runs in the same handler as the `setTasks` that adds it, in a `useLayoutEffect` of that commit, or in a `useEffect` of that commit in a component that comes before the chart in the React tree | no open, because the chart does not hold the task yet |
@@ -171,11 +172,11 @@ below returns without throwing and without a console warning.
 - `zoomToFit` takes no `GanttScrollOptions`. Its scroll is instant, with no animation.
 - `zoomToFit` tries the five scales in the order `day`, `week`, `month`, `quarter`, `year`, and
   falls back to `year` when the project fits none of them. See [The timeline](../timeline).
-- A scroll method called in the same tick as a `setScale` or `zoomToFit` that changes the scale,
-  before or after it, lands on the new scale. The chart runs it against that scale once it has
-  rendered, after the zoom's own anchor, so the scroll wins. A `setScale` given the current key,
-  or a `zoomToFit` that fits at the current scale, scrolls at once instead. That cancels or
-  overrides a scroll method called before it in the same tick, so call the scroll after the zoom.
+- A scroll method called in the same tick as a `setScale` that changes the scale, before or after
+  it, or after a `zoomToFit`, lands on the new scale. The chart runs it against that scale once it has
+  rendered, after the zoom's own anchor, so the scroll wins. A `setScale` given the current key
+  scrolls at once instead, and `zoomToFit` always scrolls to the earliest start. Both cancel or
+  override a scroll method called before them in the same tick, so call the scroll after the zoom.
 - The vertical `scrollToTask` math uses the `rowHeight` prop (38px by default) and the height of
   the scroll container left below the 73px sticky header.
 - `openDetail` resolves the id against every task, collapsed rows included. `scrollToTask` needs
