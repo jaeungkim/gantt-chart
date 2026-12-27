@@ -38,6 +38,7 @@ Maintainer runbook. Publishing is triggered by creating a GitHub Release in the 
    - `breaking` `#b60205` — "Changes the public API or behavior; bumps the minor version while 0.x"
    - `skip-changelog` `#cfd3d7` — "Hide from release notes (CI, tooling, release chores)"
 6. Repo home page → About (gear icon): website `https://gantt.jaeungkim.com`, topics `react gantt gantt-chart timeline typescript`.
+7. Settings → Actions → General → Workflow permissions: check "Allow GitHub Actions to create and approve pull requests". The `Refresh lockfile` workflow opens its PR with the built-in token.
 
 ## Cutting a release (example: 0.4.0)
 
@@ -64,6 +65,22 @@ The `/release` Claude Code command (a maintainer-side file in `~/.claude/command
 3. The `Publish` workflow runs: checks the tag matches `package.json` `version`, builds, `npm publish` with OIDC. Provenance is attached automatically.
 
 4. Verify <https://www.npmjs.com/package/@jaeungkim/gantt-chart> shows the new version with the provenance badge.
+
+## Dependencies
+
+| What | How it updates |
+|---|---|
+| Security fixes | Dependabot opens one grouped PR. Merge it soon: while it is open, Dependabot opens no PR for later advisories. |
+| Minor and patch versions, direct and transitive | The `Refresh lockfile` workflow opens one PR on the 1st of each month. Run it early from Actions → Refresh lockfile → Run workflow. |
+| GitHub Actions | Dependabot opens a weekly PR, 7 days after a release. |
+| Major versions, TypeScript minors, `@types/node` majors | By hand. TypeScript is held by its `~` range, and `@types/node` follows the Node version the code runs on. |
+| `peerDependencies` | By hand. Changing them changes what users can install. |
+
+- GitHub holds CI on the refresh PR until someone with write access clicks **Approve workflows to run**, because the built-in token opened it.
+- GitHub turns the schedule off after 60 days without repository activity. Turn it back on from the workflow's page in Actions.
+- `zustand` and `dayjs` are bundled into `dist/`, so check the playground when the refresh PR moves either one.
+- `pnpm-workspace.yaml` blocks versions less than a day old. To take a fix sooner, add it to `minimumReleaseAgeExclude` as `name@version`.
+- When an advisory is held back by a parent's range, add a `pnpm.overrides` entry in `package.json`, and remove it once the parent catches up.
 
 ## If something fails
 
