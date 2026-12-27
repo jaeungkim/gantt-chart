@@ -149,10 +149,10 @@ export type GanttFormatOverrides = Partial<
 ```tsx
 const formats: GanttFormatOverrides = {
   quarter: {
-    header: (d) => `${d.year()} Q${Math.floor(d.month() / 3) + 1}`,
+    header: (d) => `${d.getUTCFullYear()} Q${Math.floor(d.getUTCMonth() / 3) + 1}`,
   },
   month: {
-    tooltip: (d) => d.format('YYYY-MM-DD'),
+    tooltip: (d) => d.toISOString().slice(0, 10),
   },
 };
 ```

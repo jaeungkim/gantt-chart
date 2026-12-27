@@ -18,6 +18,7 @@ export default defineConfig({
   ],
   build: {
     copyPublicDir: false,
+    license: { fileName: 'THIRD-PARTY-LICENSES.md' },
     lib: {
       entry: 'src/index.ts',
       fileName: (format) => (format === 'es' ? 'index.js' : 'index.cjs'),

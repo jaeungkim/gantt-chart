@@ -119,7 +119,7 @@ export interface GanttProps {
   zoomOnWheel?: boolean;
   /** Grows the rendered range about a viewport at a time as a scroll nears either end (default false). A scale change resets it. */
   infiniteScroll?: boolean;
-  /** Called with the rendered date range when the timeline first renders and whenever it changes. The hook for lazy-loading tasks. */
+  /** Called with the rendered date range when the timeline first renders and whenever it changes. */
   onRangeChange?: (range: GanttDateRange) => void;
   /** Scrolls the timeline when a bar drag reaches a viewport edge (default true). */
   autoScrollOnDrag?: boolean;
