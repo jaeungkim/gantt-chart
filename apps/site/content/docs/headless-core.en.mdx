@@ -22,7 +22,8 @@ The headless set is eight functions and values: `buildTaskTree`, `collectSubtree
 There is no `/core` subpath. The package declares `.`, `./style.css` and `./package.json`, and
 ships as one bundle that includes the React component. `react` is external and loads with the
 bundle, so a Node script that imports `rollUpTasks` still needs it (`^18` or `^19`) installed and
-resolvable.
+resolvable. A bundler that removes unused code drops the component when you import only the headless
+set. Vite also drops `react`; esbuild and webpack keep its core.
 
 The bundle opens with a `"use client"` directive. In a React Server Component or a route handler,
 such as in the Next.js App Router, every name you import arrives as a client reference. The

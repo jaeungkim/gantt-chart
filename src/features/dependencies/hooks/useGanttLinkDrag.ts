@@ -1,6 +1,7 @@
 import { HEADER_HEIGHT, LINK_DRAG_SLOP } from "shared/constants";
 import { useEffect, useRef } from "react";
 import { useGanttStoreApi } from "shared/context";
+import { useLatestRef } from "shared/hooks/useLatestRef";
 import {
   GanttInteractionConfig,
   resolveTaskInteraction,
@@ -61,6 +62,7 @@ export function useGanttLinkDrag({
   const storeApi = useGanttStoreApi();
   const activePointerRef = useRef<number | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const callbacksRef = useLatestRef({ onTasksChange, onDependencyCreate });
 
   useEffect(() => () => cleanupRef.current?.(), []);
 
@@ -215,10 +217,7 @@ export function useGanttLinkDrag({
         document.removeEventListener("pointermove", handlePointerMove);
         document.removeEventListener("pointerup", handlePointerUp);
         document.removeEventListener("pointercancel", handlePointerCancel);
-        document.removeEventListener("keydown", handleKeyDown);
-        try {
-          handle.releasePointerCapture(pointerId);
-        } catch {}
+        document.removeEventListener("keydown", handleKeyDown, true);
       };
 
       const cancelLink = () => {
@@ -234,7 +233,9 @@ export function useGanttLinkDrag({
       };
 
       function handleKeyDown(keyEvent: KeyboardEvent) {
-        if (keyEvent.key === "Escape") cancelLink();
+        if (keyEvent.key !== "Escape") return;
+        keyEvent.preventDefault();
+        cancelLink();
       }
 
       function handlePointerUp(upEvent: PointerEvent) {
@@ -254,7 +255,7 @@ export function useGanttLinkDrag({
           type: linkTypeFromAnchors(anchor, hover.hoverAnchor),
         };
 
-        if (onDependencyCreate?.(change) === false) return;
+        if (callbacksRef.current.onDependencyCreate?.(change) === false) return;
 
         const updatedTasks = addDependency(
           storeApi.getState().rawTasks,
@@ -263,7 +264,7 @@ export function useGanttLinkDrag({
           change.type
         );
         storeApi.getState().setRawTasks(updatedTasks);
-        onTasksChange?.(updatedTasks);
+        callbacksRef.current.onTasksChange?.(updatedTasks);
       }
 
       cleanupRef.current = () => {
@@ -272,7 +273,7 @@ export function useGanttLinkDrag({
       document.addEventListener("pointermove", handlePointerMove);
       document.addEventListener("pointerup", handlePointerUp);
       document.addEventListener("pointercancel", handlePointerCancel);
-      document.addEventListener("keydown", handleKeyDown);
+      document.addEventListener("keydown", handleKeyDown, true);
     };
 
   return { startLink };

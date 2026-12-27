@@ -227,3 +227,53 @@ describe("accessible names", () => {
     }).toEqual({ close: "Close", name: "Task name" });
   });
 });
+
+describe("an uncommitted draft", () => {
+  it.each(["Enter", "Escape"])("is left alone by an %s that belongs to an IME composition", async (key) => {
+    const { host, onTasksChange, closes } = await openPanel();
+    const name = host.querySelector<HTMLInputElement>('input[aria-label="Task name"]')!;
+
+    await type(name, "\uC548\uB140");
+    await keydown(key, name, { cancelable: true, isComposing: true });
+
+    expect(onTasksChange).not.toHaveBeenCalled();
+    expect(name.value).toBe("\uC548\uB140");
+    expect(closes()).toBe(0);
+  });
+
+  it.each([true, false])("keeps its Escape from the page around the chart (composing: %s)", async (isComposing) => {
+    const { host } = await openPanel();
+    const onPageKeyDown = vi.fn();
+    document.body.addEventListener("keydown", onPageKeyDown, { once: true });
+
+    await keydown("Escape", host.querySelector('input[aria-label="Task name"]')!, { isComposing });
+    expect(onPageKeyDown).not.toHaveBeenCalled();
+  });
+
+  it("survives an IME's Escape in an input outside the chart", async () => {
+    const { closes } = await openPanel();
+    const search = document.body.appendChild(document.createElement("input"));
+
+    await keydown("Escape", search, { isComposing: true });
+    expect(closes()).toBe(0);
+
+    await keydown("Escape", search);
+    expect(closes()).toBe(1);
+  });
+
+  it("is not written to the task the panel switches to", async () => {
+    const onTasksChange = vi.fn();
+    const sameDates = [tasks[0], { ...tasks[0], id: "ship", name: "Ship", sequence: "3" }];
+    const element = (detailTaskId: string) =>
+      createElement(Gantt, chartProps({ tasks: sameDates, detailTaskId, onTasksChange }));
+    const { host, rerender } = await render(element("build"));
+    const start = () => host.querySelector<HTMLInputElement>('aside input[type="date"]')!;
+
+    await type(start(), "2026-09-10");
+    await rerender(element("ship"));
+    await dispatch(start(), new FocusEvent("focusout", { bubbles: true }));
+
+    expect(start().value).toBe("2026-09-08");
+    expect(onTasksChange).not.toHaveBeenCalled();
+  });
+});

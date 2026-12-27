@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 import { useStore } from "zustand";
 import { GanttState, GanttStoreApi } from "./store";
 
-export const GanttStoreContext = createContext<GanttStoreApi | null>(null);
+export const GanttStoreContext = /* @__PURE__ */ createContext<GanttStoreApi | null>(null);
 
 export function useGanttStoreApi(): GanttStoreApi {
   const store = useContext(GanttStoreContext);

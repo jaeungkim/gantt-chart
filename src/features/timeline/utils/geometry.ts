@@ -161,7 +161,8 @@ export function clampDragDates(
     if (min && start.valueOf() < min.valueOf()) start = min;
     if (max && start.valueOf() > max.valueOf()) start = max;
 
-    const latestStart = shiftByDragSteps(endDate, -1, scaleKey);
+    let latestStart = shiftByDragSteps(endDate, -1, scaleKey);
+    if (min?.isBefore(endDate) && min.isAfter(latestStart)) latestStart = min;
     if (start.valueOf() > latestStart.valueOf()) start = latestStart;
 
     return { startDate: start, endDate };
@@ -171,7 +172,8 @@ export function clampDragDates(
   if (max && end.valueOf() > max.valueOf()) end = max;
   if (min && end.valueOf() < min.valueOf()) end = min;
 
-  const earliestEnd = shiftByDragSteps(startDate, 1, scaleKey);
+  let earliestEnd = shiftByDragSteps(startDate, 1, scaleKey);
+  if (max?.isAfter(startDate) && max.isBefore(earliestEnd)) earliestEnd = max;
   if (end.valueOf() < earliestEnd.valueOf()) end = earliestEnd;
 
   return { startDate, endDate: end };
@@ -442,7 +444,9 @@ export function computeTimelineData(
   let rangeEnd = fixedEnd;
 
   if (!rangeStart || !rangeEnd) {
-    const { minDate, maxDate } = findDateRangeFromTasks(tasks);
+    const fitted = findDateRangeFromTasks(tasks);
+    const minDate = fixedEnd?.isBefore(fitted.minDate) ? fixedEnd : fitted.minDate;
+    const maxDate = fixedStart?.isAfter(fitted.maxDate) ? fixedStart : fitted.maxDate;
     const { tickUnit, unitPerTick } = GANTT_SCALE_CONFIG[selectedScale];
     const buffer = TIMELINE_SHIFT_BUFFER * unitPerTick;
     rangeStart =

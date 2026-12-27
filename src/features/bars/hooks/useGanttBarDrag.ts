@@ -176,8 +176,9 @@ export function useGanttBarDrag(
       const deltaX = lastClientX - initialClientX + autoScrollPx;
       const rawSteps = Math.round(deltaX / basePxPerDragStep);
 
-      const maxShrinkSteps = Math.floor(
-        (task.barWidth - basePxPerDragStep) / basePxPerDragStep
+      const maxShrinkSteps = Math.max(
+        0,
+        Math.floor((task.barWidth - basePxPerDragStep) / basePxPerDragStep)
       );
       let steps = rawSteps;
       if (mode === "left") steps = Math.min(rawSteps, maxShrinkSteps);

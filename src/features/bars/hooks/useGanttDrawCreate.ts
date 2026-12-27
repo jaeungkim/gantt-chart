@@ -2,6 +2,7 @@ import { Dayjs } from "dayjs";
 import { useEffect, useRef, useState } from "react";
 import { GanttBottomRowCell, GanttGeometry, GanttScaleKey } from "shared/types";
 import { useGanttStoreApi } from "shared/context";
+import { useLatestRef } from "shared/hooks/useLatestRef";
 import { armPointerGesture, suppressTouchScroll } from "shared/utils/pointerGesture";
 import { calculateDateOffsetPx, snapDrawnRange } from "features/timeline/utils/geometry";
 import { GanttTaskDraft } from "features/bars/types";
@@ -57,6 +58,7 @@ export function useGanttDrawCreate({
   const pendingGestureRef = useRef<(() => void) | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const drewRef = useRef(false);
+  const onTaskCreateRef = useLatestRef(onTaskCreate);
 
   useEffect(
     () => () => {
@@ -130,7 +132,7 @@ export function useGanttDrawCreate({
       document.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("pointerup", handlePointerUp);
       document.removeEventListener("pointercancel", handlePointerCancel);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
     };
 
     const endDraw = () => {
@@ -147,7 +149,10 @@ export function useGanttDrawCreate({
     };
 
     const handleKeyDown = (keyEvent: KeyboardEvent) => {
-      if (keyEvent.key === "Escape") endDraw();
+      if (keyEvent.key !== "Escape") return;
+      keyEvent.preventDefault();
+      drewRef.current = true;
+      endDraw();
     };
 
     const handlePointerUp = (upEvent: PointerEvent) => {
@@ -158,14 +163,14 @@ export function useGanttDrawCreate({
       const range = drewRef.current ? rangeAt(x) : null;
       endDraw();
 
-      if (range) onTaskCreate?.(toDraft(range));
+      if (range) onTaskCreateRef.current?.(toDraft(range));
     };
 
     cleanupRef.current = endDraw;
     document.addEventListener("pointermove", handlePointerMove);
     document.addEventListener("pointerup", handlePointerUp);
     document.addEventListener("pointercancel", handlePointerCancel);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
   };
 
   const consumeDrawClick = (): boolean => {

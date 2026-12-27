@@ -49,8 +49,6 @@ export function useGanttRowDrag({
     pointerType: string,
     element: HTMLElement
   ) => {
-    const order = buildTaskOrder(storeApi.getState().rawTasks, hierarchy);
-
     try {
       element.setPointerCapture(pointerId);
     } catch {}
@@ -92,7 +90,12 @@ export function useGanttRowDrag({
         if (offset > 1 - EDGE_BAND) return "after";
         return "child";
       })();
-      const candidate = moveForDrop(order, taskId, target.id, mode);
+      const candidate = moveForDrop(
+        buildTaskOrder(storeApi.getState().rawTasks, hierarchy),
+        taskId,
+        target.id,
+        mode
+      );
 
       return {
         taskId,
@@ -118,7 +121,7 @@ export function useGanttRowDrag({
       document.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("pointerup", handlePointerUp);
       document.removeEventListener("pointercancel", handlePointerCancel);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
       try {
         element.releasePointerCapture(pointerId);
       } catch {}
@@ -132,7 +135,9 @@ export function useGanttRowDrag({
     };
 
     function handleKeyDown(keyEvent: KeyboardEvent) {
-      if (keyEvent.key === "Escape") cancelDrag();
+      if (keyEvent.key !== "Escape") return;
+      keyEvent.preventDefault();
+      cancelDrag();
     }
 
     function handlePointerUp(upEvent: PointerEvent) {
@@ -141,7 +146,7 @@ export function useGanttRowDrag({
       const dropped =
         lastClientY === null || !inView(lastClientY)
           ? null
-          : (resolveDrop(lastClientY) ?? storeApi.getState().reorderDraft);
+          : resolveDrop(lastClientY);
       cancelDrag();
 
       if (dropped?.move && !dropped.rejection) {
@@ -157,7 +162,7 @@ export function useGanttRowDrag({
     document.addEventListener("pointermove", handlePointerMove);
     document.addEventListener("pointerup", handlePointerUp);
     document.addEventListener("pointercancel", handlePointerCancel);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
   };
 
   const onGripPointerDown = (rowIndex: number, event: React.PointerEvent) => {

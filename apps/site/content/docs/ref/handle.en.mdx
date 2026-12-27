@@ -160,9 +160,9 @@ below returns without throwing and without a console warning.
 
 ## Notes
 
-- The handle is rebuilt whenever the scroll API, either detail method or `addTask` changes
-  identity. `getScrollElement` reads the ref on each call, so a handle captured earlier returns
-  the current element.
+- The chart sets the ref once, when it mounts. The methods read the chart's current props and
+  state on each call, so a handle captured earlier keeps working, and a state setter works as the
+  `ref`.
 - `scrollToDate` and `scrollToToday` never change `scrollTop`. Only `scrollToTask` scrolls
   vertically, and only when the target row is not wholly visible below the sticky header.
 - No prop sets the scale after mount. `setScale` sets an exact scale from code. `defaultScale` is

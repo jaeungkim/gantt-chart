@@ -40,6 +40,7 @@ export function useGanttTimelineSync({
   const setSelectedScale = useGanttStore((store) => store.setSelectedScale);
 
   const prevCellsRef = useRef<GanttBottomRowCell[]>([]);
+  const prevScaleRef = useRef(selectedScale);
   const pendingScrollShiftRef = useRef(0);
   const pendingAnchorRef = useRef<GanttZoomAnchor | null>(null);
 
@@ -52,12 +53,13 @@ export function useGanttTimelineSync({
       extension
     );
 
-    pendingScrollShiftRef.current += originShiftPx(
-      prevCellsRef.current,
-      bottomCells,
-      selectedScale
-    );
+    pendingScrollShiftRef.current =
+      prevScaleRef.current === selectedScale
+        ? pendingScrollShiftRef.current +
+          originShiftPx(prevCellsRef.current, bottomCells, selectedScale)
+        : 0;
     prevCellsRef.current = bottomCells;
+    prevScaleRef.current = selectedScale;
 
     setBottomRowCells(bottomCells);
     setTransformedTasks(transformedTasks);

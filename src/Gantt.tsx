@@ -22,6 +22,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useLatestRef } from "shared/hooks/useLatestRef";
 import { useGanttCollapse } from "features/rows/hooks/useGanttCollapse";
 import {
   defaultTaskDraft,
@@ -70,7 +71,7 @@ const DEFAULT_WIDTH = "100%";
 const EMPTY_TASKS: Task[] = [];
 
 /** Gantt chart component. Creates a store per instance, so two charts on one page cannot share state. */
-const Gantt = forwardRef<GanttHandle, GanttProps>(function Gantt(props, ref) {
+const Gantt = /* @__PURE__ */ forwardRef<GanttHandle, GanttProps>(function Gantt(props, ref) {
   const [store] = useState(() => createGanttStore(props.defaultScale));
 
   return (
@@ -360,16 +361,24 @@ function GanttChart(
     zoomTo,
     geometry,
   });
-  useImperativeHandle(
-    forwardedRef,
-    () => ({
-      ...scrollApi,
-      openDetail: detail.open,
-      closeDetail: detail.close,
-      addTask: proposeTask,
-    }),
-    [scrollApi, detail.open, detail.close, proposeTask]
-  );
+  const handleRef = useLatestRef<GanttHandle>({
+    ...scrollApi,
+    openDetail: detail.open,
+    closeDetail: detail.close,
+    addTask: proposeTask,
+  });
+  const [handle] = useState<GanttHandle>(() => ({
+    scrollToDate: (...args) => handleRef.current.scrollToDate(...args),
+    scrollToToday: (...args) => handleRef.current.scrollToToday(...args),
+    scrollToTask: (...args) => handleRef.current.scrollToTask(...args),
+    setScale: (...args) => handleRef.current.setScale(...args),
+    zoomToFit: () => handleRef.current.zoomToFit(),
+    getScrollElement: () => handleRef.current.getScrollElement(),
+    openDetail: (...args) => handleRef.current.openDetail(...args),
+    closeDetail: () => handleRef.current.closeDetail(),
+    addTask: () => handleRef.current.addTask(),
+  }));
+  useImperativeHandle(forwardedRef, () => handle, [handle]);
 
   useGanttInitialScroll(initialScrollTo, bottomRowCells, scrollApi);
 
