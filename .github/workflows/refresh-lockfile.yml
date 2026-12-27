@@ -1,0 +1,38 @@
+name: Refresh lockfile
+
+on:
+  schedule:
+    - cron: '0 0 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BRANCH: deps/refresh-lockfile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: pnpm update -r --lockfile-only --no-save
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "Lockfile is already current"; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git commit -am 'chore(deps): refresh lockfile'
+          git push --force origin "$BRANCH"
+          if [ "$(gh pr list --head "$BRANCH" --json number --jq length)" = 0 ]; then
+            gh pr create --title 'chore(deps): refresh lockfile' --label dependencies \
+              --body 'Monthly refresh of every dependency, direct and transitive, within the ranges in `package.json`.'
+          fi
