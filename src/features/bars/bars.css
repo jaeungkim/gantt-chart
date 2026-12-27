@@ -18,6 +18,7 @@
 
 .gantt-content.drawable {
   cursor: crosshair;
+  user-select: none;
 }
 
 .gantt-draw-ghost {
