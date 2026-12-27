@@ -236,6 +236,6 @@ export const demoTasks: Task[] = [
 
 export const demoHolidays: (string | Holiday)[] = [
   { date: day(16), label: 'Company offsite', color: '#7c3aed' },
-  { date: day(30), endDate: day(32), label: 'Summer shutdown', color: '#0ea5e9' },
+  { date: day(30), endDate: day(32), label: 'Company break', color: '#0ea5e9' },
   day(37),
 ];

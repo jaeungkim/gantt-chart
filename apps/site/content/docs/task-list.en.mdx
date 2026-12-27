@@ -97,6 +97,6 @@ The pane shows task names and optional outline numbers. Put additional fields an
 
 - Use unique ids and valid parent links. Missing parents and cycles are treated as roots for rendering, without correcting your source data.
 - Keep summary tasks out of shared [lanes](lanes). A packed row represents several tasks and does not provide a reliable summary collapse target.
-- Collapse controls require `hierarchy`. Task names are not inline-editable, and the pane has no custom column, sorting, or filtering API.
+- Collapse controls require `hierarchy`. Task names are not inline-editable, and the pane has no custom column, sorting, or filtering API. To filter in your app, follow the [recipe](recipes#filter-tasks) so hidden tasks survive an edit.
 
 See [GanttProps](ref/props) for prop definitions.

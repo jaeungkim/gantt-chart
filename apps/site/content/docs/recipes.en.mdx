@@ -1,0 +1,111 @@
+---
+title: "Recipes"
+description: "Filter tasks, move dependent tasks and add undo with short code in your app."
+---
+
+The chart hands every edit to `onTasksChange` before your state changes, so these features need no
+extra props. Copy the one you need and adjust it.
+
+## Filter tasks
+
+Pass the matching tasks to the chart, and merge its edits back into your full list. The array that
+`onTasksChange` delivers holds only the tasks you passed in, so `onTasksChange={setTasks}` would
+delete every task the filter hides.
+
+```tsx
+const visible = tasks.filter((task) => task.name.includes(query));
+
+<ReactGanttChart
+  tasks={visible}
+  onTasksChange={(next) => {
+    const edited = new Map(next.map((task) => [task.id, task]));
+    setTasks(tasks.map((task) => edited.get(task.id) ?? task));
+  }}
+/>
+```
+
+A handler that adds or removes tasks should do so on the full list too. An arrow is drawn only when
+both of its tasks are shown.
+
+Turn row dragging off while a filter is on, with `allowReorder={!query}`. The chart renumbers only
+the tasks it sees, and moves a task to the top level when its parent is hidden.
+
+With `hierarchy`, keep a summary task and its children in the list together. A summary follows its
+children, so an edit to the summary alone is lost once they show again.
+
+## Move dependent tasks
+
+A finish-to-start link does not move anything by itself. This function pushes each task forward
+until it starts after everything it waits for, and leaves tasks that already fit where they are.
+
+```tsx
+import { flushSync } from 'react-dom';
+import type { Task } from '@jaeungkim/gantt-chart';
+
+function pushSuccessors(tasks: Task[]): Task[] {
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const settled = new Set<string>();
+
+  const settle = (id: string): number => {
+    const task = byId.get(id);
+    if (!task) return -Infinity;
+    if (!settled.has(id)) {
+      settled.add(id);
+      const ready = Math.max(
+        ...(task.dependencies ?? [])
+          .filter((dependency) => dependency.type === 'FS')
+          .map((dependency) => settle(dependency.targetId))
+      );
+      const late = ready - Date.parse(task.startDate);
+      if (late > 0) {
+        const shift = (date: string) => new Date(Date.parse(date) + late).toISOString();
+        byId.set(id, { ...task, startDate: shift(task.startDate), endDate: shift(task.endDate) });
+      }
+    }
+    return Date.parse(byId.get(id)!.endDate) || -Infinity;
+  };
+
+  tasks.forEach((task) => settle(task.id));
+  return tasks.map((task) => byId.get(task.id)!);
+}
+
+<ReactGanttChart
+  tasks={tasks}
+  onTasksChange={(next) => {
+    flushSync(() => setTasks(next));
+    setTasks(pushSuccessors(next));
+  }}
+/>
+```
+
+The first `setTasks` hands the chart its own edit, so that it sees the second one as a change even
+when a task goes back to where it was. [Task data](task-data) explains the comparison.
+
+It handles finish-to-start links and never pulls a task earlier. Write dates as `YYYY-MM-DD` or with
+an offset such as `Z`, and do not let links form a loop. The chart refuses to draw a loop, but it
+cannot see a link on a task that a filter hides.
+
+With `hierarchy`, summary dates follow their children, so link the child tasks. To land on working
+days, move the shifted dates with a [working calendar](headless-core).
+
+## Undo and redo
+
+Keep the arrays you receive, and an index to the one on screen.
+
+```tsx
+const [history, setHistory] = useState([initialTasks]);
+const [index, setIndex] = useState(0);
+
+<button disabled={index === 0} onClick={() => setIndex(index - 1)}>Undo</button>
+<button disabled={index === history.length - 1} onClick={() => setIndex(index + 1)}>Redo</button>
+<ReactGanttChart
+  tasks={history[index]}
+  onTasksChange={(next) => {
+    setHistory([...history.slice(0, index + 1), next]);
+    setIndex(index + 1);
+  }}
+/>
+```
+
+Creating or deleting tasks in your own code needs the same two calls, so put them in one function
+once you have more than one place that edits.

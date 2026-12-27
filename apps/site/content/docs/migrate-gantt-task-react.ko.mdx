@@ -1,0 +1,68 @@
+---
+title: "gantt-task-react에서 옮기기"
+description: "관리가 중단된 gantt-task-react의 작업 데이터와 prop을 바꿔요."
+---
+
+gantt-task-react 저장소는 2026년 9월에 보관 처리됐어요. 이 라이브러리로 만든 차트는 대부분 변환 함수
+하나와 prop 이름 몇 개만 바꾸면 옮길 수 있어요.
+
+## 작업 데이터 변환하기
+
+```ts
+import type { Task as OldTask } from 'gantt-task-react';
+import type { Task } from '@jaeungkim/gantt-chart';
+
+// 같은 시각을 UTC로 표기해요
+const iso = (date: Date) =>
+  new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString();
+
+export const toTasks = (old: OldTask[]): Task[] =>
+  old.map((task, index) => ({
+    id: task.id,
+    name: task.name,
+    startDate: iso(task.start),
+    endDate: iso(task.type === 'milestone' ? task.start : task.end),
+    parentId: task.project ?? null,
+    sequence: String(task.displayOrder ?? index + 1),
+    progress: task.progress,
+    color: task.styles?.backgroundColor,
+    readOnly: task.isDisabled,
+    dependencies: task.dependencies?.map((targetId) => ({ targetId, type: 'FS' })),
+  }));
+```
+
+예전 날짜에 `toISOString()`을 바로 쓰지 않아요. 예전 라이브러리는 현지 시간으로 막대를 그렸고 이 차트는
+UTC로 읽어요. 그대로 쓰면 한국처럼 UTC보다 빠른 시간대에서 막대가 하루 일찍 시작해요.
+
+편집 결과는 `onTasksChange`에서 저장해요. 서버가 예전 형식을 쓴다면 그때 다시 변환해요. 날짜는
+`Z`를 떼면 브라우저가 다시 현지 시간으로 읽어요.
+
+```ts
+const local = (date: string) => new Date(date.slice(0, -1));
+```
+
+## prop 이름 바꾸기
+
+| gantt-task-react | 이 차트 | 참고 |
+|---|---|---|
+| `start`, `end` | `startDate`, `endDate` | UTC로 읽는 ISO 문자열 |
+| `project` | `parentId`와 `hierarchy` prop | 상위 작업도 일반 작업이고 날짜는 하위 작업을 따라가요 |
+| `type: 'milestone'` | 시작과 끝을 같은 시각으로 |  |
+| `dependencies: string[]` | `dependencies: { targetId, type }[]` | `type: 'FS'`가 예전 동작과 같아요 |
+| `displayOrder` | `sequence` | `1.2` 같은 문자열 |
+| `styles.backgroundColor` | `color` | 진행률과 호버 색이 이 값을 따라가요 |
+| `isDisabled` | `readOnly` |  |
+| `viewMode` | `defaultScale` 또는 ref의 `setScale` | 칸 하나가 아니라 화면에 보이는 기간의 이름이에요. Quarter Day는 `day`, Day는 `week`, Week는 `month`, Month는 `quarter`예요 |
+| `viewDate` | `initialScrollTo` | 한 번만 읽는 ISO 날짜예요. 이후에는 ref의 `scrollToDate`를 불러요 |
+| `onDateChange`, `onProgressChange` | `onTasksChange` | 전체 배열을 받는 콜백 하나예요 |
+| `onClick`, `onDoubleClick`, `onSelect` | `onTaskClick`, `onTaskDoubleClick`, `onTaskSelect` |  |
+| `onExpanderClick`, `hideChildren` | 내장 기능 또는 `collapsedIds` |  |
+
+작업 목록은 기본으로 꺼져 있어요. `showTaskList`를 추가하면 다시 나타나요.
+
+## 대신할 기능이 없는 것
+
+- 사용자 정의 툴팁, 목록 헤더와 목록 행. 추가 필드는 [상세 패널](detail-panel)에 배치해요.
+- 시간, 반나절, 연 단위 보기. 가장 가까운 배율은 `day`와 `year`예요.
+- RTL 레이아웃과 픽셀 단위 열 너비. 고정된 크기는 [타임라인](timeline#시작-배율-고르기)에서 확인해요.
+- `Delete` 키로 삭제하기. 버튼이나 키 핸들러에서 앱의 삭제 함수를 호출해요.

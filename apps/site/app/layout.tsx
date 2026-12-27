@@ -1,8 +1,7 @@
 import './global.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-
-const SITE = 'https://gantt.jaeungkim.com';
+import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
