@@ -78,7 +78,7 @@ ganttRef.current?.scrollToDate('2026-09-01', { smooth: false, align: 'start' });
 ganttRef.current?.scrollToTask('build');
 ```
 
-스크롤 메서드는 모두 같은 옵션을 받아요. `smooth`는 리터럴 `false`를 넘기거나 사용자가 동작 줄이기를 설정했을 때만 애니메이션을 꺼요. `align`은 리터럴 `'start'`를 넘길 때만 타임라인 영역의 왼쪽 끝에 맞추고, 그 외에는 가운데에 맞춰요.
+스크롤 메서드는 모두 같은 옵션을 받아요. `smooth`는 리터럴 `false`를 넘기거나 사용자가 동작 줄이기를 설정했을 때 애니메이션을 꺼요. `infiniteScroll`을 켜고 `visibleStart`를 지정하지 않았으면 타임라인 시작 부분으로 가거나 거기서 출발하는 스크롤도 바로 이동해요. `align`은 리터럴 `'start'`를 넘길 때만 타임라인 영역의 왼쪽 끝에 맞추고, 그 외에는 가운데에 맞춰요.
 
 가운데에 맞출 때는 뷰포트 너비에서 고정된 작업 목록 패널을 뺀 영역을 기준으로 재요. `scrollToTask`는 가로로 `align: 'start'`면 막대의 왼쪽 끝을, 그 외에는 막대의 중간을 맞춰요. `align`은 세로축에 영향을 주지 않고, 두 경우 모두 목표 위치가 `0`보다 작아지지 않아요.
 

@@ -18,7 +18,8 @@ export function packLanes(tasks: TaskTransformed[]): TaskTransformed[][] {
       start: dayjs(task.startDate).valueOf(),
       end: dayjs(task.endDate).valueOf(),
     }))
-    .sort((a, b) => a.start - b.start);
+    // An undated task has no start (NaN). It goes last and keeps a row of its own.
+    .sort((a, b) => Number(Number.isNaN(a.start)) - Number(Number.isNaN(b.start)) || a.start - b.start);
 
   const rows: TaskTransformed[][] = [];
   const rowEnds: number[] = [];

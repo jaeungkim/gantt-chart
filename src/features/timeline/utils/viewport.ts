@@ -121,6 +121,9 @@ interface ExtendRangeParams {
   canExtend?: { before: boolean; after: boolean };
 }
 
+/** How close to an end of the timeline a scroll position has to be for `infiniteScroll` to grow that end */
+export const growthMarginPx = (viewportPx: number) => viewportPx / 2;
+
 export function extendRangeForScroll({
   current,
   scrollLeft,
@@ -132,7 +135,7 @@ export function extendRangeForScroll({
   if (pxPerTick <= 0 || viewportPx <= 0) return null;
 
   const chunk = Math.max(1, Math.ceil(viewportPx / pxPerTick));
-  const threshold = viewportPx / 2;
+  const threshold = growthMarginPx(viewportPx);
 
   if (
     canExtend?.before !== false &&

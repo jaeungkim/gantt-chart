@@ -79,13 +79,16 @@ function DetailInput({ value, commit, ...rest }: DetailInputProps) {
       onChange={(event) => setDraft(event.target.value)}
       onBlur={submit}
       onKeyDown={(event) => {
-        if (event.key === "Escape") event.stopPropagation();
-        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+        const composing = event.nativeEvent.isComposing || event.keyCode === 229;
+        // With nothing to revert, a new press goes on to close the panel. A held key repeats and must not.
+        const cancels = event.key === "Escape" && (composing || event.repeat || draft !== value);
+        if (cancels) event.stopPropagation();
+        if (composing) return;
         if (event.key === "Enter") {
           event.preventDefault();
           submit();
         }
-        if (event.key === "Escape") {
+        if (cancels) {
           event.preventDefault();
           setDraft(value);
         }
@@ -131,7 +134,7 @@ function ProgressField({
           onChange={(event) => setDraft(Number(event.target.value))}
           onPointerUp={submit}
           onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
+            if (event.key !== "Escape" || (!event.repeat && draft === value)) return;
             event.preventDefault();
             event.stopPropagation();
             setDraft(value);
@@ -163,7 +166,8 @@ export default function GanttDetailPanel({
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.isComposing || event.keyCode === 229) return;
+      // A held key repeats, and the first press may have cancelled something else.
+      if (event.repeat || event.isComposing || event.keyCode === 229) return;
       if (event.key === "Escape" && !event.defaultPrevented) closeRef.current();
     };
 

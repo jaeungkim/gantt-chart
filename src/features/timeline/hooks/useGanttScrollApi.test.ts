@@ -57,9 +57,11 @@ function Probe({
   box,
   bottomRowCells,
   viewportInsetPx,
+  growsLeft,
   onApi,
 }: {
   viewportInsetPx: number;
+  growsLeft: boolean;
   box: ReturnType<typeof scrollBox>;
   bottomRowCells: GanttBottomRowCell[];
   onApi: (api: GanttScrollApi) => void;
@@ -71,6 +73,7 @@ function Probe({
       transformedTasks: TASKS,
       selectedScale: "month",
       viewportInsetPx,
+      growsLeft,
       zoomTo: () => {},
       geometry,
     })
@@ -81,7 +84,8 @@ function Probe({
 function mountApi(
   box: ReturnType<typeof scrollBox>,
   store = createGanttStore("month"),
-  viewportInsetPx = 0
+  viewportInsetPx = 0,
+  growsLeft = false
 ): GanttScrollApi {
   let api!: GanttScrollApi;
   renderToString(
@@ -92,6 +96,7 @@ function mountApi(
         box,
         bottomRowCells: store.getState().bottomRowCells,
         viewportInsetPx,
+        growsLeft,
         onApi: (next) => (api = next),
       })
     )
@@ -183,6 +188,38 @@ describe("scroll animation", () => {
     expect(scrollAll(false)).toEqual(["smooth", "smooth", "smooth"]);
   });
 
+  it("jumps to and from a place where infiniteScroll adds ticks on the left", () => {
+    const store = createGanttStore("month");
+    const start = dayjs("2026-08-02");
+    store.setState({ bottomRowCells: Array.from({ length: 40 }, (_, i) => ({ startDate: start.add(i, "week"), widthPx: 126 })) });
+    const box = scrollBox(600);
+    const api = mountApi(box, store, 0, true);
+
+    for (const week of [3, 4, 5]) api.scrollToDate(start.add(week, "week").toDate(), { align: "start" });
+
+    expect(box.calls).toEqual([
+      { left: 378, behavior: "auto" },
+      { left: 504, behavior: "auto" },
+      { left: 630, behavior: "smooth" },
+    ]);
+  });
+
+  it("lands a jump that Chrome moves by one more frame of a running glide", () => {
+    let nextFrame = () => {};
+    vi.stubGlobal("requestAnimationFrame", (frame: () => void) => (nextFrame = frame));
+    const store = createGanttStore("month");
+    const start = dayjs("2026-08-02");
+    store.setState({ bottomRowCells: Array.from({ length: 40 }, (_, i) => ({ startDate: start.add(i, "week"), widthPx: 126 })) });
+    const box = scrollBox(600);
+    const api = mountApi(box, store, 0, true);
+
+    api.scrollToDate(start.add(3, "week").toDate(), { align: "start" });
+    box.scrollLeft += 600;
+    nextFrame();
+
+    expect(box.scrollLeft).toBe(378);
+  });
+
   it("drops the animation when the user prefers reduced motion", () => {
     expect(scrollAll(true)).toEqual(["auto", "auto", "auto"]);
   });
@@ -261,6 +298,7 @@ describe("a scroll call in the same tick as a scale change", () => {
         transformedTasks,
         selectedScale,
         viewportInsetPx: 0,
+        growsLeft: false,
         zoomTo,
         geometry,
       })

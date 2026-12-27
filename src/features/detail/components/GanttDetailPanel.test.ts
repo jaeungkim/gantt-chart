@@ -92,7 +92,7 @@ function skipKeydownListenersRemovedMidDispatch() {
 }
 
 describe("Escape in a field", () => {
-  it("in a text, date or range field leaves the panel open, with React's root on the document", async () => {
+  it("reverts an edited text, date or range field and leaves the panel open, with React's root on the document", async () => {
     const onDetailChange = vi.fn();
     const page = document.documentElement;
     const root = createRoot(document as unknown as Element);
@@ -101,12 +101,14 @@ describe("Escape in a field", () => {
       await click(document.querySelector('.gantt-task-bar[data-task-id="build"]')!);
       await settle();
       const aside = document.querySelector("aside")!;
-      const fields = ["text", "date", "range"].map((inputType) => [
-        ...aside.querySelectorAll<HTMLInputElement>(`input[type="${inputType}"]`),
-      ]);
-      expect(fields.map((group) => group.length > 0)).toEqual([true, true, true]);
 
-      for (const field of fields.flat()) await keydown("Escape", field, { cancelable: true });
+      for (const [inputType, edit] of [["text", "Ship"], ["date", "2025-06-01"], ["range", "90"]]) {
+        const field = aside.querySelector<HTMLInputElement>(`input[type="${inputType}"]`)!;
+        const saved = field.value;
+        await type(field, edit);
+        await keydown("Escape", field);
+        expect(field.value).toBe(saved);
+      }
 
       expect(onDetailChange.mock.calls.map(([task]) => task?.id ?? null)).toEqual(["build"]);
     } finally {
@@ -114,6 +116,20 @@ describe("Escape in a field", () => {
       // React 18 empties a document it is mounted on.
       document.replaceChildren(page);
     }
+  });
+
+  it.each(["text", "date", "range"])("closes the panel when a %s field has nothing to revert", async (inputType) => {
+    const { host, closes } = await openPanel();
+    const field = host.querySelector(`aside input[type="${inputType}"]`)!;
+    const onPageKeyDown = vi.fn();
+    document.body.addEventListener("keydown", onPageKeyDown, { once: true });
+
+    await keydown("Escape", field, { repeat: true });
+    expect(onPageKeyDown).not.toHaveBeenCalled();
+    expect(closes()).toBe(0);
+
+    await keydown("Escape", field);
+    expect(closes()).toBe(1);
   });
 });
 
@@ -299,7 +315,9 @@ describe("an uncommitted draft", () => {
     const onPageKeyDown = vi.fn();
     document.body.addEventListener("keydown", onPageKeyDown, { once: true });
 
-    await keydown("Escape", host.querySelector('input[aria-label="Task name"]')!, { isComposing });
+    const name = host.querySelector<HTMLInputElement>('input[aria-label="Task name"]')!;
+    await type(name, "Ship");
+    await keydown("Escape", name, { isComposing });
     expect(onPageKeyDown).not.toHaveBeenCalled();
   });
 
