@@ -50,13 +50,13 @@ export function ProjectChart() {
 
 초안에는 `startDate`와 `endDate`만 있어요. 현재 배율에 맞춰진 UTC ISO 문자열이에요. 초안에 행 정보가 없으니 id와 이름, `parentId`, `sequence`는 앱에서 정해요. [작업 데이터](task-data)에서 확인해요.
 
-초안만으로는 `onTasksChange`가 발생하지 않아요. 새 행은 앱의 상태에 작업이 들어오면 나타나요.
+초안만으로는 `onTasksChange`가 발생하지 않아요. 새 행은 앱의 상태에 작업이 들어오면 나타나요. 새 행이 보이는 행보다 아래에 있을 수 있어요. 바로 보여주려면 상태를 바꾸는 핸들러 안에서 [차트 ref](imperative-api)의 `scrollToTask`에 새 id를 넘기고, 작업을 먼저 저장한다면 `useEffect`에서 불러요.
 
 ## 초안이 만들어지는 곳
 
 진입점 세 곳이 모두 같은 초안을 만들어요.
 
-**Add task** 버튼은 작업 목록 아래쪽에 있어서 `showTaskList`가 필요해요. 누르면 오늘 자리에 눈금 하나 길이의 초안을 보내고, 오늘이 그려진 타임라인 밖에 있으면 첫 눈금에서 시작해요.
+**Add task** 버튼은 작업 목록 아래쪽에 있어서 `showTaskList`가 필요해요. 누르면 오늘 자리에 눈금 하나 길이의 초안을 보내고, 오늘이 그려진 타임라인 밖에 있으면 화면 가운데에서 시작해요.
 
 차트 ref의 `addTask()`는 직접 만든 툴바나 키보드 단축키에서 같은 초안을 보내요. [명령형 API](imperative-api)에서 확인해요.
 

@@ -50,7 +50,8 @@ describe("defaultTaskDraft", () => {
     const draft = defaultTaskDraft(
       dayjs("2025-01-03T14:00:00Z"),
       cells("2025-01-01", "2025-01-02", "2025-01-03", "2025-01-04"),
-      "week"
+      "week",
+      0
     );
 
     expect(draft).toEqual({
@@ -59,18 +60,19 @@ describe("defaultTaskDraft", () => {
     });
   });
 
-  it("falls back to the first tick when today is off the timeline", () => {
+  it("falls back to the tick in the middle of the view when today is off the timeline", () => {
     const draft = defaultTaskDraft(
       dayjs("2030-06-01"),
-      cells("2025-01-01", "2025-01-02"),
-      "week"
+      cells("2025-01-01", "2025-01-02", "2025-01-03"),
+      "week",
+      100
     );
 
-    expect(draft?.startDate).toBe(dayjs("2025-01-01").toISOString());
+    expect(draft?.startDate).toBe(dayjs("2025-01-02").toISOString());
   });
 
   it("proposes nothing while the timeline has no cells", () => {
-    expect(defaultTaskDraft(dayjs(), [], "week")).toBeNull();
+    expect(defaultTaskDraft(dayjs(), [], "week", 0)).toBeNull();
   });
 });
 

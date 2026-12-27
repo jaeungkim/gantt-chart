@@ -120,6 +120,27 @@ describe("the opening position", () => {
     expect(barLeft(host, "a")).toBeGreaterThan(0);
     expect(scroller(host).scrollLeft).toBe(before);
   });
+
+  it("creates every task in view while today is off the timeline", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+    function Host() {
+      const [tasks, setTasks] = useState(TWO_TASKS);
+      return createElement(Gantt, {
+        tasks,
+        showTaskList: true,
+        onTaskCreate: (draft) => setTasks([...tasks, { ...TWO_TASKS[0], ...draft, id: `new-${tasks.length}` }]),
+      });
+    }
+    const { host } = await render(createElement(Host));
+    const addTask = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Add task"))!;
+
+    for (const id of ["new-2", "new-3"]) {
+      await click(addTask);
+      const left = barLeft(host, id) - scroller(host).scrollLeft;
+      expect(left).toBeGreaterThan(0);
+      expect(left).toBeLessThan(800);
+    }
+  });
 });
 
 it("lists a task without dates and draws no bar or arrow for it", async () => {
