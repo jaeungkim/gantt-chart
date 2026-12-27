@@ -20,13 +20,20 @@
   flex-basis: var(--gantt-detail-width);
   padding: 16px;
   border-left-width: 1px;
-  /* The panel can slide under the pointer, where the second click of a double click would edit a field. */
-  animation: gantt-detail-arm 1ms 300ms backwards;
 }
 
-@keyframes gantt-detail-arm {
+/* The panel opens under the pointer, where the second click of a double click would edit a field. */
+.gantt-detail-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: gantt-detail-shield 1ms 500ms backwards;
+}
+
+@keyframes gantt-detail-shield {
   from {
-    pointer-events: none;
+    pointer-events: auto;
   }
 }
 

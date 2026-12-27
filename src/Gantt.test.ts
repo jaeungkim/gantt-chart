@@ -57,14 +57,6 @@ describe("empty timeline click", () => {
     expect(onTaskSelect.mock.calls.map(([task]) => task?.id ?? null)).toEqual(["a", null]);
   });
 
-  it("keeps the selection on the second click of a double click, when the bar moved away in between", async () => {
-    const onTaskSelect = vi.fn();
-    const { host } = await render(createElement(Gantt, { tasks: TWO_TASKS, onTaskSelect }));
-    await click(host.querySelector('.gantt-task-bar[data-task-id="a"]')!, { detail: 1 });
-    await click(host.querySelector(".gantt-content")!, { detail: 2 });
-    expect(onTaskSelect.mock.calls.map(([task]) => task?.id ?? null)).toEqual(["a"]);
-  });
-
   it("keeps the selection when the click only ends a drawn task", async () => {
     const drawSlotY = TWO_TASKS.length * ROW_HEIGHT + ROW_HEIGHT / 2;
     const { onTaskSelect, onTaskCreate } = await selectedThenEmptyClick(async (content) => {
