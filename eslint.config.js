@@ -82,12 +82,10 @@ export default tseslint.config(
       ],
       "no-restricted-globals": [
         "error",
-        "window",
-        "document",
         "navigator",
         "localStorage",
         "sessionStorage",
-        "requestAnimationFrame",
+        ...Object.keys(globals.browser).filter((name) => !(name in globals.node)),
       ],
     },
   },

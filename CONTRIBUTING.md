@@ -159,7 +159,7 @@ reads means editing that path in the suite too.
 ```bash
 pnpm lint
 pnpm type-check
-pnpm test        # vitest in Node with no DOM, every suite under src/ and apps/site/
+pnpm test        # vitest, every suite under src/ and apps/site/
 pnpm build
 ```
 
@@ -167,10 +167,9 @@ CI runs the same four commands on every PR, then builds the docs site and runs a
 smoke test. `pnpm docs:build` runs the library build and the docs site build locally. The SSR
 smoke test runs only in CI.
 
-Besides pure functions, the suites render components and hooks with `react-dom/server`, mount a
-few on a `react-dom/client` root over a stub container, and run some under a mocked React. None of
-them sees layout, paint or a real pointer, so for visual or drag changes attach a screenshot or GIF
-from the playground to the PR.
+New suites that need a DOM open with `// @vitest-environment happy-dom` and use the helpers in
+`src/shared/testing/dom`. None of them sees layout, paint or a real pointer, so for visual or drag
+changes attach a screenshot or GIF from the playground to the PR.
 
 ## Documentation
 

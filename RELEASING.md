@@ -35,12 +35,12 @@ Maintainer runbook. Publishing is triggered by creating a GitHub Release in the 
    - No bypass list. Every change, including the maintainer's, goes through a PR — auto-generated release notes only see merged PRs.
 4. Optional: New tag ruleset, target `v*`: Restrict creations / updates / deletions; bypass = Repository admin.
 5. Issues → Labels → New label:
-   - `breaking` `#b60205` — "Changes the public API or behavior; bumps the minor version while 0.x"
+   - `breaking` `#b60205` — "Changes the public API or behavior; bumps the major version"
    - `skip-changelog` `#cfd3d7` — "Hide from release notes (CI, tooling, release chores)"
 6. Repo home page → About (gear icon): website `https://gantt.jaeungkim.com`, topics `react gantt gantt-chart timeline typescript`.
 7. Settings → Actions → General → Workflow permissions: check "Allow GitHub Actions to create and approve pull requests". The `Refresh lockfile` workflow opens its PR with the built-in token.
 
-## Cutting a release (example: 0.4.0)
+## Cutting a release (example: 1.8.0)
 
 The `/release` Claude Code command (a maintainer-side file in `~/.claude/commands/`) runs this section end to end, deriving the bump from the merged PR titles or taking one as an argument. The steps below are what it does, and the fallback when doing it by hand.
 
@@ -48,17 +48,17 @@ The `/release` Claude Code command (a maintainer-side file in `~/.claude/command
 
    ```bash
    git switch main && git pull
-   git switch -c release/v0.4.0
-   pnpm version minor --no-git-tag-version   # patch / minor / major; while 0.x, breaking changes bump minor
-   git commit -am "chore: release v0.4.0"
-   git push -u origin release/v0.4.0
+   git switch -c release/v1.8.0
+   pnpm version minor --no-git-tag-version   # patch / minor / major; a breaking change bumps major
+   git commit -am "chore: release v1.8.0"
+   git push -u origin release/v1.8.0
    ```
 
    Open the PR (the `release/` prefix auto-labels it `skip-changelog`), wait for CI, squash-merge.
 
 2. GitHub → Releases → **Draft a new release**:
-   - Choose a tag: type `v0.4.0` → "Create new tag on publish", target `main`
-   - Release title: `v0.4.0`
+   - Choose a tag: type `v1.8.0` → "Create new tag on publish", target `main`
+   - Release title: `v1.8.0`
    - Click **Generate release notes** (sections come from `.github/release.yml`; edit freely)
    - **Publish release**
 
@@ -78,7 +78,7 @@ The `/release` Claude Code command (a maintainer-side file in `~/.claude/command
 
 - GitHub holds CI on the refresh PR until someone with write access clicks **Approve workflows to run**, because the built-in token opened it.
 - GitHub turns the schedule off after 60 days without repository activity. Turn it back on from the workflow's page in Actions.
-- `zustand` and `dayjs` are bundled into `dist/`, so check the playground when the refresh PR moves either one.
+- `zustand` and `dayjs` are bundled into `dist/`, with their licenses in `dist/THIRD-PARTY-LICENSES.md`, so check the playground when the refresh PR moves either one.
 - `pnpm-workspace.yaml` blocks versions less than a day old. To take a fix sooner, add it to `minimumReleaseAgeExclude` as `name@version`.
 - When an advisory is held back by a parent's range, add a `pnpm.overrides` entry in `package.json`, and remove it once the parent catches up.
 

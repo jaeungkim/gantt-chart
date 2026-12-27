@@ -70,6 +70,9 @@ It fires on the first render with cells, then whenever those dates change, which
 almost always causes. The handler is read through a ref, so replacing it does not re-fire it; a late
 one sees only the next change.
 
+Do not load tasks from it while the range is fitted. A task past the current ends widens the range,
+which reports again and loads more. Pin both ends first.
+
 A vertical line marks today, with a dot in the header above it. No prop adds another marker or
 moves, labels or hides this one; CSS on `.gantt-today-marker` and `.gantt-today-dot` restyles it.
 The date is read when the timeline recomputes, so it never moves at midnight and vanishes when today
