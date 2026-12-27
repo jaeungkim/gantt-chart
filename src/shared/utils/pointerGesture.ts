@@ -64,8 +64,8 @@ export function armPointerGesture(
   return cancel;
 }
 
-export function suppressTouchScroll(): () => void {
+export function suppressTouchScroll(target: EventTarget = document): () => void {
   const block = (event: Event) => event.preventDefault();
-  document.addEventListener('touchmove', block, { passive: false });
-  return () => document.removeEventListener('touchmove', block);
+  target.addEventListener('touchmove', block, { passive: false });
+  return () => target.removeEventListener('touchmove', block);
 }

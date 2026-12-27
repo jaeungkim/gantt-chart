@@ -2,6 +2,7 @@
 import { createElement, type ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Gantt from "Gantt";
+import { sortTasksBySequence } from "core/reorder";
 import type { Task } from "core/types";
 import { click, dispatch, pointer, render } from "shared/testing/dom";
 
@@ -55,6 +56,37 @@ describe("collapse chevron", () => {
   });
 });
 
+describe("the drop line", () => {
+  it("goes below the children of an open parent, where the row lands", async () => {
+    const { find, onTasksChange } = await renderGrid({
+      tasks: [...tasks, { ...phase, id: "q", name: "Phase 2", sequence: "2" }, { ...phase, id: "r", name: "Phase 3", sequence: "3" }],
+      allowReorder: true,
+      rowHeight: 100,
+    });
+    Object.defineProperty(find("gantt-scroll-container"), "clientHeight", { value: 400 });
+
+    await pointer("pointerdown", find("gantt-grid").querySelectorAll(".gantt-grid-grip")[3], 5, 350);
+    await pointer("pointermove", document, 5, 90);
+    expect((find("gantt-grid-drop") as HTMLElement).style.top).toBe("200px");
+    await pointer("pointerup", document, 5, 90);
+
+    const order = sortTasksBySequence(onTasksChange.mock.lastCall![0] as Task[]);
+    expect(order.map((task) => task.id)).toEqual(["p", "c", "r", "q"]);
+  });
+
+  it("stops at the last row in view when the children run past it", async () => {
+    const children = ["d", "e", "f", "g"].map((id, i) => ({ ...tasks[1], id, sequence: `1.${i + 2}` }));
+    const { find } = await renderGrid({ tasks: [...tasks, ...children], allowReorder: true, rowHeight: 100 });
+    Object.defineProperty(find("gantt-scroll-container"), "clientHeight", { value: 400 });
+
+    await pointer("pointerdown", find("gantt-grid").querySelectorAll(".gantt-grid-grip")[2], 5, 250);
+    await pointer("pointermove", document, 5, 90);
+
+    expect((find("gantt-grid-drop") as HTMLElement).style.top).toBe("400px");
+    await pointer("pointercancel", document, 5, 90);
+  });
+});
+
 describe("row click after a reorder", () => {
   afterEach(() => void vi.useRealTimers());
 
@@ -76,6 +108,17 @@ describe("row click after a reorder", () => {
     expect(onTasksChange).toHaveBeenCalledTimes(1);
     expect(onTaskClick).not.toHaveBeenCalled();
   });
+});
+
+it("collapses the named parent when parents share a lane row", async () => {
+  const lane = { ...phase, lane: "x" };
+  const { find, onCollapsedChange } = await renderGrid({
+    tasks: [lane, { ...lane, id: "q", startDate: "2025-02-01", endDate: "2025-02-05", sequence: "2" }, tasks[1]],
+  });
+
+  await click(find("gantt-grid-expander"));
+
+  expect(onCollapsedChange).toHaveBeenLastCalledWith(["p"]);
 });
 
 describe("icon-only buttons", () => {

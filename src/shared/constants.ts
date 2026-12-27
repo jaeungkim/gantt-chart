@@ -40,7 +40,7 @@ export const MIN_RESIZABLE_WIDTH = EDGE_THRESHOLD * 3;
 export const MIN_TOUCH_RESIZABLE_WIDTH = TOUCH_EDGE_THRESHOLD * 3;
 
 export const LINK_ANCHOR_ZONE = 24;
-export const LINK_DRAG_SLOP = 4;
+export const DRAG_SLOP = 4;
 export const LINK_HANDLE_REACH = 26;
 
 export const HOVER_CARD_DELAY_MS = 450;

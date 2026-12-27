@@ -4,13 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { sortTasksBySequence } from "core/reorder";
 import { buildGanttRows } from "features/rows/utils/rows";
 import { useGanttRowDrag } from "features/task-list/hooks/useGanttRowDrag";
+import { TOUCH_LONG_PRESS_MS } from "shared/utils/pointerGesture";
 import { useGanttTaskMove } from "features/task-list/hooks/useGanttTaskMove";
 import { HEADER_HEIGHT, resolveGeometry } from "shared/constants";
 import { GanttStoreContext } from "shared/context";
 import { createGanttStore } from "shared/store";
 import type { Task } from "shared/task";
-import { fixedAxis } from "shared/virtual/axis";
-import { virtualItemsOf, windowOf } from "shared/virtual/window";
 
 const ROW = resolveGeometry().rowHeight;
 const CLIENT_HEIGHT = 336;
@@ -39,21 +38,18 @@ function mountDrag(count: number, scrollTop: number) {
       originalOrder: i + 1,
     }))
   );
-  const axis = fixedAxis(rows.length, ROW);
-  const virtualItems = virtualItemsOf(
-    axis,
-    windowOf(axis, scrollTop, CLIENT_HEIGHT)
-  );
 
   const page = { chartTop: 0 };
   const container = {
+    scrollTop,
     clientHeight: CLIENT_HEIGHT,
-    getBoundingClientRect: () => ({ top: page.chartTop }),
+    querySelector: () => null,
+    getBoundingClientRect: () => ({ top: page.chartTop, bottom: page.chartTop + CLIENT_HEIGHT }),
   };
   const body = {
     closest: () => container,
     getBoundingClientRect: () => ({
-      top: page.chartTop + HEADER_HEIGHT - scrollTop,
+      top: page.chartTop + HEADER_HEIGHT - container.scrollTop,
     }),
   } as unknown as HTMLDivElement;
 
@@ -70,7 +66,7 @@ function mountDrag(count: number, scrollTop: number) {
     onReady(
       useGanttRowDrag({
         rows,
-        virtualItems,
+        rowHeight: ROW,
         bodyRef: { current: body },
         hierarchy: true,
         move,
@@ -91,28 +87,36 @@ function mountDrag(count: number, scrollTop: number) {
     body: { style: { cursor: "" } },
   });
   vi.stubGlobal("document", doc);
+  let runFrame = () => {};
+  vi.stubGlobal("requestAnimationFrame", (callback: () => void) => {
+    runFrame = callback;
+    return 1;
+  });
+  vi.stubGlobal("cancelAnimationFrame", () => (runFrame = () => {}));
 
   const pointer = (type: string, clientY: number) =>
     doc.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientY }));
 
   const rowTop = (index: number) =>
-    page.chartTop + HEADER_HEIGHT - scrollTop + index * ROW;
+    page.chartTop + HEADER_HEIGHT - container.scrollTop + index * ROW;
 
-  const press = (index: number) =>
+  const grip = Object.assign(new EventTarget(), { setPointerCapture() {} });
+  const press = (index: number, pointerType = "mouse") =>
     drag.onGripPointerDown(index, {
       isPrimary: true,
       button: 0,
       pointerId: 1,
-      pointerType: "mouse",
+      pointerType,
       clientX: 10,
       clientY: rowTop(index) + ROW / 2,
-      currentTarget: { setPointerCapture() {}, releasePointerCapture() {} },
+      currentTarget: grip,
     } as unknown as React.PointerEvent);
 
-  return { drag, store, page, press, pointer, rowTop, onTasksChange };
+  return { drag, store, page, container, frame: () => runFrame(), grip, press, pointer, rowTop, onTasksChange };
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -163,6 +167,79 @@ describe("row drop targets", () => {
     pointer("pointerup", y);
 
     expect(onTasksChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("scrolling during a row drag", () => {
+  it("scrolls while the pointer rests at the edge, and drops on the row that arrived there", () => {
+    const { store, container, frame, press, pointer, onTasksChange } = mountDrag(60, 0);
+    const y = CLIENT_HEIGHT - 5;
+
+    press(0);
+    pointer("pointermove", y);
+    for (let i = 0; i < 100; i++) frame();
+
+    const row = Math.floor((container.scrollTop + y - HEADER_HEIGHT) / ROW);
+    expect(row).toBeGreaterThan(20);
+    expect(store.getState().reorderDraft?.rowIndex).toBe(row);
+    pointer("pointerup", y);
+    expect(onTasksChange).toHaveBeenCalledTimes(1);
+
+    const { scrollTop } = container;
+    frame();
+    expect(container.scrollTop).toBe(scrollTop);
+  });
+
+  it("stays still for a click that slips, or a pull away from the edge", () => {
+    const { container, frame, press, pointer, rowTop } = mountDrag(60, 8 * ROW);
+    const y = rowTop(8) + ROW / 2;
+
+    press(8);
+    pointer("pointermove", y - 2);
+    for (let i = 0; i < 10; i++) frame();
+    pointer("pointermove", y + 8);
+    for (let i = 0; i < 10; i++) frame();
+
+    expect(container.scrollTop).toBe(8 * ROW);
+  });
+
+  it("scrolls up from just under the header, once a finger has really moved", () => {
+    vi.useFakeTimers();
+    const { container, frame, press, pointer, rowTop } = mountDrag(60, 8 * ROW);
+    const y = rowTop(8) + ROW / 2;
+
+    press(8, "touch");
+    vi.advanceTimersByTime(TOUCH_LONG_PRESS_MS);
+    pointer("pointermove", y - 8);
+    frame();
+    expect(container.scrollTop).toBe(8 * ROW);
+
+    pointer("pointermove", y - 12);
+    frame();
+    expect(container.scrollTop).toBeLessThan(8 * ROW);
+  });
+
+  it("holds a touch drag after the pressed row leaves the DOM", () => {
+    vi.useFakeTimers();
+    const { grip, press } = mountDrag(60, 0);
+    const scrollsPage = (target: EventTarget) =>
+      target.dispatchEvent(new Event("touchmove", { cancelable: true }));
+
+    press(0, "touch");
+    expect([grip, document].map(scrollsPage)).toEqual([true, true]);
+    vi.advanceTimersByTime(TOUCH_LONG_PRESS_MS);
+    expect([grip, document].map(scrollsPage)).toEqual([false, false]);
+  });
+
+  it("keeps the drop line under a still pointer when a wheel scrolls the rows", () => {
+    const { store, container, frame, press, pointer, rowTop } = mountDrag(60, 0);
+
+    press(0);
+    pointer("pointermove", rowTop(3) + 2);
+    container.scrollTop = 20 * ROW;
+    frame();
+
+    expect(store.getState().reorderDraft?.rowIndex).toBe(23);
   });
 });
 
