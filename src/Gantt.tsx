@@ -422,6 +422,7 @@ function GanttChart(
                 <GanttTaskGrid
                   rows={rows}
                   virtualItems={virtual.virtualRows}
+                  rowHeight={geometry.rowHeight}
                   totalHeight={virtual.totalHeight}
                   width={taskListWidth}
                   showRowNumbers={showRowNumbers}

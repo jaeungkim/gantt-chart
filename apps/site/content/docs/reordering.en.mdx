@@ -82,6 +82,7 @@ This example allows reordering inside a phase but rejects a change of parent.
   }}
   allowReorder
   hierarchy
+  showTaskList
 />
 ```
 
@@ -101,7 +102,7 @@ That works only while your app holds the array in state. A chart given a literal
 
 - A row carrying more than one task can neither be dragged nor receive a drop, because a shared [lane](lanes) row names no single task to move.
 - A drop into a row appends last among its children. No region names a slot between two children, so drop the row as a sibling of that child instead.
-- A row drag does not auto-scroll. `autoScrollOnDrag` covers bar moves and resizes only, so scroll a distant drop target into view first. A release over the header, or above or below the visible rows, drops nothing.
+- Holding a row near the chart's top or bottom edge scrolls the list, and a wheel works during the drag too. `autoScrollOnDrag` does not turn this off, because it covers bar moves and resizes only. A release over the header, or above or below the visible rows, drops nothing.
 - Row dragging needs a pointer. No key moves a row.
 
 Props and defaults: [GanttProps](ref/props).

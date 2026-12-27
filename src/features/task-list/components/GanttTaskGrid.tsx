@@ -14,6 +14,7 @@ import { GanttRow } from "features/rows/utils/rows";
 interface GanttTaskGridProps {
   rows: GanttRow[];
   virtualItems: VirtualItem[];
+  rowHeight: number;
   totalHeight: number;
   width: number;
   showRowNumbers: boolean;
@@ -30,6 +31,7 @@ interface GanttTaskGridProps {
 export default function GanttTaskGrid({
   rows,
   virtualItems,
+  rowHeight,
   totalHeight,
   width,
   showRowNumbers,
@@ -46,14 +48,11 @@ export default function GanttTaskGrid({
   const selectedTaskId = useGanttStore((store) => store.selectedTaskId);
   const { onGripPointerDown, consumeDragClick, draft } = useGanttRowDrag({
     rows,
-    virtualItems,
+    rowHeight,
     bodyRef,
     hierarchy,
     move,
   });
-  const dropRow = draft
-    ? virtualItems.find((item) => item.index === draft.rowIndex)
-    : undefined;
 
   return (
     <div className="gantt-grid" style={{ width: `${width}px` }}>
@@ -73,7 +72,7 @@ export default function GanttTaskGrid({
 
           const task = row.tasks[0];
           const expandable = hierarchy && !!task.isSummary;
-          const collapsed = collapsedIds.has(row.id);
+          const collapsed = collapsedIds.has(task.id);
 
           const rowStyle = {
             height: `${virtualRow.size}px`,
@@ -153,7 +152,7 @@ export default function GanttTaskGrid({
                         aria-label={`${collapsed ? "Expand" : "Collapse"} ${task.name}`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          onToggleCollapse(row.id);
+                          onToggleCollapse(task.id);
                         }}
                         onDoubleClick={(e) => e.stopPropagation()}
                       >
@@ -191,7 +190,7 @@ export default function GanttTaskGrid({
           );
         })}
 
-        {draft && dropRow && (
+        {draft && (
           <div
             className={[
               "gantt-grid-drop",
@@ -202,13 +201,10 @@ export default function GanttTaskGrid({
               .join(" ")}
             style={
               draft.mode === "child"
-                ? { top: `${dropRow.start}px`, height: `${dropRow.size}px` }
+                ? { top: draft.rowIndex * rowHeight, height: rowHeight }
                 : {
-                    top: `${
-                      dropRow.start +
-                      (draft.mode === "after" ? dropRow.size : 0)
-                    }px`,
-                    marginLeft: `${draft.depth * TREE_INDENT}px`,
+                    top: (draft.rowIndex + (draft.mode === "after" ? 1 : 0)) * rowHeight,
+                    marginLeft: draft.depth * TREE_INDENT,
                   }
             }
           />

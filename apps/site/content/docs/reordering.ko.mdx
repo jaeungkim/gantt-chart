@@ -82,6 +82,7 @@ export function PlanBoard({ initialTasks }: { initialTasks: Task[] }) {
   }}
   allowReorder
   hierarchy
+  showTaskList
 />
 ```
 
@@ -101,7 +102,7 @@ export function PlanBoard({ initialTasks }: { initialTasks: Task[] }) {
 
 - 작업이 여러 개 올라간 행은 끌 수도 없고 드롭 대상도 될 수 없어요. [레인](lanes)을 공유한 행은 옮길 작업 하나를 정하지 못하기 때문이에요.
 - 행 안으로 놓으면 항상 자식 맨 뒤에 놓여요. 두 자식 사이를 가리키는 구역은 없으므로 옆에 두려는 자식의 형제로 놓아요.
-- 행 드래그에는 자동 스크롤이 없어요. `autoScrollOnDrag`는 막대 이동과 크기 조절에만 적용되므로 멀리 있는 드롭 대상은 먼저 화면에 보이게 스크롤해요. 헤더 위나 보이는 행의 위아래에서 손을 떼면 아무 데도 놓이지 않아요.
+- 행을 차트의 위나 아래 끝 가까이에 대고 있으면 목록이 스크롤되고, 끄는 동안 휠도 쓸 수 있어요. `autoScrollOnDrag`는 막대 이동과 크기 조절에만 적용되므로 이 스크롤을 끄지는 못해요. 헤더 위나 보이는 행의 위아래에서 손을 떼면 아무 데도 놓이지 않아요.
 - 행 드래그에는 포인터가 필요해요. 행을 옮기는 키는 없어요.
 
 prop과 기본값은 [GanttProps](ref/props)에서 확인해요.

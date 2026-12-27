@@ -1,17 +1,17 @@
-import type { VirtualItem } from "shared/virtual/window";
 import { RefObject, useEffect, useRef } from "react";
 import { buildTaskOrder, GanttDropMode, moveForDrop } from "core/reorder";
 import { GanttTaskMoveApi } from "features/task-list/types";
 import { useLatestRef } from "shared/hooks/useLatestRef";
-import { HEADER_HEIGHT } from "shared/constants";
+import { edgeScrollVelocity, timelineEdges } from "features/timeline/utils/viewport";
+import { DRAG_SLOP, HEADER_HEIGHT } from "shared/constants";
 import { useGanttStore, useGanttStoreApi } from "shared/context";
 import { GanttReorderDraft } from "shared/store";
 import { GanttRow } from "features/rows/utils/rows";
-import { armPointerGesture, suppressTouchScroll } from "shared/utils/pointerGesture";
+import { armPointerGesture, suppressTouchScroll, TOUCH_SLOP_PX } from "shared/utils/pointerGesture";
 
 interface UseGanttRowDragParams {
   rows: GanttRow[];
-  virtualItems: VirtualItem[];
+  rowHeight: number;
   bodyRef: RefObject<HTMLDivElement | null>;
   hierarchy: boolean;
   move: GanttTaskMoveApi;
@@ -21,16 +21,14 @@ const EDGE_BAND = 0.25;
 
 export function useGanttRowDrag({
   rows,
-  virtualItems,
+  rowHeight,
   bodyRef,
   hierarchy,
   move,
 }: UseGanttRowDragParams) {
   const storeApi = useGanttStoreApi();
   const draft = useGanttStore((store) => store.reorderDraft);
-  const rowsRef = useLatestRef(rows);
-  const virtualItemsRef = useLatestRef(virtualItems);
-  const moveRef = useLatestRef(move);
+  const latestRef = useLatestRef({ rows, rowHeight, move });
   const pendingRef = useRef<(() => void) | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const reorderedRef = useRef(false);
@@ -46,10 +44,16 @@ export function useGanttRowDrag({
   const startDrag = (
     taskId: string,
     pointerId: number,
-    pointerType: string
+    pointerType: string,
+    grip: Element,
+    startClientY: number
   ) => {
-    const releaseTouchScroll =
-      pointerType === "mouse" ? null : suppressTouchScroll();
+    // The grip too, because its touches stop reaching the document once its row scrolls out of the DOM.
+    const touchScrollReleases =
+      pointerType === "mouse"
+        ? []
+        : [document, grip].map((target) => suppressTouchScroll(target));
+    const slop = pointerType === "mouse" ? DRAG_SLOP : TOUCH_SLOP_PX;
     const previousCursor = document.body.style.cursor;
     document.body.style.cursor = "grabbing";
 
@@ -68,18 +72,15 @@ export function useGanttRowDrag({
       const body = bodyRef.current;
       if (!body || !inView(clientY)) return null;
 
-      const y = clientY - body.getBoundingClientRect().top;
-      const item = virtualItemsRef.current.find(
-        (candidate) =>
-          y >= candidate.start && y < candidate.start + candidate.size
-      );
-      if (!item) return null;
-
-      const row = rowsRef.current[item.index];
+      const { rows, rowHeight, move } = latestRef.current;
+      const { top } = body.getBoundingClientRect();
+      const position = (clientY - top) / rowHeight;
+      let rowIndex = Math.floor(position);
+      const row = rows[rowIndex];
       const target = row?.tasks[0];
       if (!row || !target || row.tasks.length > 1) return null;
 
-      const offset = (y - item.start) / item.size;
+      const offset = position - rowIndex;
       const mode = ((): GanttDropMode => {
         if (offset < EDGE_BAND) return "before";
         if (offset > 1 - EDGE_BAND) return "after";
@@ -92,13 +93,23 @@ export function useGanttRowDrag({
         mode
       );
 
+      // "After" an open parent lands below its children, so the line goes there too, as far as the view shows.
+      if (mode === "after") {
+        while (
+          (rows[rowIndex + 1]?.depth ?? 0) > row.depth &&
+          inView(top + (rowIndex + 2) * rowHeight - 1)
+        ) {
+          rowIndex++;
+        }
+      }
+
       return {
         taskId,
-        rowIndex: item.index,
+        rowIndex,
         mode,
         depth: mode === "child" ? row.depth + 1 : row.depth,
         move: candidate,
-        rejection: moveRef.current.validate(candidate),
+        rejection: move.validate(candidate),
       };
     };
 
@@ -110,8 +121,31 @@ export function useGanttRowDrag({
       storeApi.setState({ reorderDraft: resolveDrop(moveEvent.clientY) });
     };
 
+    let seenTop: number | undefined;
+    let frame = 0;
+
+    // Checks every frame, because the pointer can rest while the edge, a wheel or the page moves the rows.
+    const followScroll = () => {
+      frame = requestAnimationFrame(followScroll);
+      if (!scrollEl || lastClientY === null) return;
+
+      const { top, bottom } = timelineEdges(scrollEl);
+      const velocity = edgeScrollVelocity(lastClientY, top + HEADER_HEIGHT, bottom);
+      const travelled = lastClientY - startClientY;
+      if (Math.abs(travelled) > slop && velocity * travelled > 0) {
+        scrollEl.scrollTop += velocity;
+      }
+
+      const bodyTop = bodyRef.current?.getBoundingClientRect().top;
+      if (bodyTop === seenTop) return;
+
+      seenTop = bodyTop;
+      storeApi.setState({ reorderDraft: resolveDrop(lastClientY) });
+    };
+
     const cancelDrag = () => {
-      releaseTouchScroll?.();
+      cancelAnimationFrame(frame);
+      touchScrollReleases.forEach((release) => release());
       document.body.style.cursor = previousCursor;
       document.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("pointerup", handlePointerUp);
@@ -135,10 +169,7 @@ export function useGanttRowDrag({
     function handlePointerUp(upEvent: PointerEvent) {
       if (upEvent.pointerId !== pointerId) return;
 
-      const dropped =
-        lastClientY === null || !inView(lastClientY)
-          ? null
-          : resolveDrop(lastClientY);
+      const dropped = lastClientY === null ? null : resolveDrop(lastClientY);
       cancelDrag();
 
       if (dropped?.move && !dropped.rejection) {
@@ -146,11 +177,12 @@ export function useGanttRowDrag({
         setTimeout(() => {
           reorderedRef.current = false;
         });
-        moveRef.current.apply(dropped.move);
+        latestRef.current.move.apply(dropped.move);
       }
     }
 
     cleanupRef.current = cancelDrag;
+    frame = requestAnimationFrame(followScroll);
     document.addEventListener("pointermove", handlePointerMove);
     document.addEventListener("pointerup", handlePointerUp);
     document.addEventListener("pointercancel", handlePointerCancel);
@@ -163,19 +195,19 @@ export function useGanttRowDrag({
     pendingRef.current?.();
     pendingRef.current = null;
 
-    const task = rowsRef.current[rowIndex]?.tasks[0];
+    const task = latestRef.current.rows[rowIndex]?.tasks[0];
     if (!task) return;
 
-    const { pointerId, pointerType } = event;
+    const { pointerId, pointerType, currentTarget: grip } = event;
     try {
-      event.currentTarget.setPointerCapture(pointerId);
+      grip.setPointerCapture(pointerId);
     } catch {}
 
     pendingRef.current = armPointerGesture(
       { pointerType, pointerId, clientX: event.clientX, clientY: event.clientY },
-      () => {
+      (_, clientY) => {
         pendingRef.current = null;
-        startDrag(task.id, pointerId, pointerType);
+        startDrag(task.id, pointerId, pointerType, grip, clientY);
       }
     );
   };

@@ -1,4 +1,4 @@
-import { HEADER_HEIGHT, LINK_DRAG_SLOP } from "shared/constants";
+import { DRAG_SLOP, HEADER_HEIGHT } from "shared/constants";
 import { useEffect, useRef } from "react";
 import { useGanttStoreApi } from "shared/context";
 import { useLatestRef } from "shared/hooks/useLatestRef";
@@ -197,8 +197,8 @@ export function useGanttLinkDrag({
 
         if (!dragging) {
           if (
-            Math.abs(lastX - startX) < LINK_DRAG_SLOP &&
-            Math.abs(lastY - startY) < LINK_DRAG_SLOP
+            Math.abs(lastX - startX) < DRAG_SLOP &&
+            Math.abs(lastY - startY) < DRAG_SLOP
           ) {
             return;
           }
