@@ -187,39 +187,34 @@
 }
 
 .gantt-bar-tooltip {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
+  position: fixed;
+  inset: calc(100% + 8px) auto auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: min(320px, 100vw - 16px);
+  margin: 0;
   padding: 8px 12px;
   background: var(--gantt-foreground);
   color: var(--gantt-background);
+  border: 1px solid transparent;
   border-radius: 6px;
   font-family: inherit;
   font-size: 11px;
   font-weight: 500;
-  white-space: nowrap;
+  text-align: left;
+  overflow-wrap: anywhere;
   box-shadow: var(--gantt-shadow-overlay);
   pointer-events: none;
-  animation: tooltipFadeIn var(--gantt-duration-fast) ease-out;
+  animation: gantt-tooltip-in var(--gantt-duration-fast) ease-out;
 }
 
-@keyframes tooltipFadeIn {
+@keyframes gantt-tooltip-in {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(-4px);
+    transform: translateY(-4px);
   }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
-.gantt-bar-tooltip-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  text-align: left;
 }
 
 .gantt-tooltip-name {
@@ -228,16 +223,6 @@
 
 .gantt-tooltip-meta {
   opacity: 0.75;
-}
-
-.gantt-bar-tooltip::after {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  border: 5px solid transparent;
-  border-bottom-color: var(--gantt-foreground);
 }
 
 @media (max-width: 768px) {

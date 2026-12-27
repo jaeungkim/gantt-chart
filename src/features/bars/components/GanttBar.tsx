@@ -22,9 +22,8 @@ import {
   resolveTaskInteraction,
   TaskTransformed,
 } from "shared/task";
-import dayjs from "core/dates";
 import type { WorkingCalendar } from "core/calendar";
-import { formatDuration } from "shared/utils/i18n";
+import GanttHoverCard from "./GanttHoverCard";
 
 interface GanttBarProps {
   currentTask: TaskTransformed;
@@ -65,6 +64,7 @@ export default function GanttBar({
     resolveTaskInteraction(currentTask, interaction);
   const [atResizeEdge, setAtResizeEdge] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const pointerXRef = useRef(0);
 
   const storeApi = useGanttStoreApi();
   const setHoveredTaskId = useGanttStore((store) => store.setHoveredTaskId);
@@ -133,13 +133,17 @@ export default function GanttBar({
 
   const progress = normalizeProgress(currentTask.progress);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) =>
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    pointerXRef.current = e.clientX;
     setAtResizeEdge(
       resizeEdgeAt(e.currentTarget.getBoundingClientRect(), e.clientX, "mouse") !== null
     );
+  };
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (consumeDragClick()) return;
+    cancelHoverCard();
+    setHovered(false);
     onTaskActivate?.(currentTask, e);
   };
 
@@ -161,26 +165,6 @@ export default function GanttBar({
     document.addEventListener("keydown", dismiss);
     return () => document.removeEventListener("keydown", dismiss);
   }, [hovered]);
-
-  const tooltipNode = () => {
-    if (!showHoverCard) return null;
-
-    const startDate = dayjs(currentTask.startDate);
-    const endDate = dayjs(currentTask.endDate);
-
-    return (
-      <div className="gantt-bar-tooltip gantt-bar-tooltip-detail">
-        <span className="gantt-tooltip-name">{currentTask.name}</span>
-        <span className="gantt-tooltip-meta">
-          {`${tooltip(startDate)} → ${tooltip(endDate)}`}
-        </span>
-        <span className="gantt-tooltip-meta">
-          {formatDuration(endDate.valueOf() - startDate.valueOf())}
-          {progress !== null ? ` · ${progress}%` : ""}
-        </span>
-      </div>
-    );
-  };
 
   const height = currentTask.isSummary ? geometry.summaryBarHeight : geometry.barHeight;
   const barStyle = {
@@ -209,15 +193,16 @@ export default function GanttBar({
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;
         setHoveredTaskId(currentTask.id);
+        pointerXRef.current = e.clientX;
         cancelHoverCard();
         hoverCardTimer.current = setTimeout(
           () => setHovered(true),
           HOVER_CARD_DELAY_MS
         );
       }}
-      onMouseLeave={() => {
-        setAtResizeEdge(false);
+      onPointerLeave={() => {
         setHoveredTaskId(null);
+        setAtResizeEdge(false);
         cancelHoverCard();
         setHovered(false);
       }}
@@ -238,7 +223,9 @@ export default function GanttBar({
 
       {linkHandles}
 
-      {tooltipNode()}
+      {showHoverCard && (
+        <GanttHoverCard task={currentTask} formatDate={tooltip} pointerXRef={pointerXRef} />
+      )}
     </div>
   );
 }
